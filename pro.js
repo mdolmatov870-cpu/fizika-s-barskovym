@@ -130,6 +130,8 @@ function initAccount(){
    if(!confirm('Заменить текущий прогресс данными выбранной копии? Текущие данные сначала сохранятся в облаке, если это возможно.'))return;
    const {data:row,error}=await cloudClient.from('user_data_backups').select('payload').eq('id',button.dataset.backupRestore).eq('user_id',cloudUser.id).single();
    if(error){backupStatus.textContent='Ошибка чтения копии: '+error.message;return}
+   const {error:saveCurrentError}=await cloudClient.from('user_data_backups').insert({user_id:cloudUser.id,payload:snapshot(),source:'manual'});
+   if(saveCurrentError){backupStatus.textContent='Не удалось сохранить текущий прогресс перед восстановлением: '+saveCurrentError.message;return}
    const {error:restoreError}=await cloudClient.from('user_data').upsert({user_id:cloudUser.id,payload:row.payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
    if(restoreError){backupStatus.textContent='Не удалось восстановить: '+restoreError.message;return}
    applySnapshot(row.payload);data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));
