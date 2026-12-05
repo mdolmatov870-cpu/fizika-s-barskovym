@@ -138,3 +138,17 @@ test('adaptive practice, learner dashboard and retry mistakes', async ({ page })
   await expect(page.locator('[id^="retry-area-"] input').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+
+test('extended physics laboratory models', async ({ page }) => {
+  const errors = await openSite(page);
+  await page.locator('#bp-launch').click();
+  await page.locator('#bp-tabs button[data-tab="lab"]').click();
+  for (const [mode, expected] of [['Давление жидкости', 'Па'], ['Нагрев воды', 'кДж'], ['Собирающая линза', 'Изображение']]) {
+    await page.locator('#lab-mode').selectOption({ label: mode });
+    await expect(page.locator('#lab-out')).toContainText(expected);
+    await page.locator('#lab-inputs input').first().evaluate(el => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#lab-out')).not.toBeEmpty();
+  }
+  expect(errors).toEqual([]);
+});
