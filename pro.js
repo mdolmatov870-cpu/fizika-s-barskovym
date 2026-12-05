@@ -3,21 +3,71 @@ if(window.__barskovPro)return;window.__barskovPro=true;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='barskov_pro_v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
 let data=Object.assign({student:{name:'',grade:'8',goal:'Олимпиада'},classes:[],experiments:[],assignments:[],completed:[]},load());
-// save() persists locally and queues a cloud sync when signed in.
+let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudTimer=0,cloudChannel=null;
+function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1')}}
+function applySnapshot(x){if(!x)return;if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);localStorage.setItem(KEY,JSON.stringify(data))}
+function save(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));if(cloudClient&&cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}}
+function showCloudStatus(){const el=$('#pro-cloud-status');if(el)el.textContent=cloudStatus}
+async function syncCloud(preferRemote=false){
+ if(!cloudClient||!cloudUser||cloudBusy)return;
+ cloudBusy=true;cloudStatus='Синхронизация…';showCloudStatus();
+ try{
+  const {data:row,error}=await cloudClient.from('user_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
+  if(error)throw error;
+  const localStamp=Number(data.updatedAt||0),remoteStamp=row?Date.parse(row.updated_at)||0:0;
+  if(row&&(preferRemote||remoteStamp>localStamp)){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
+  else{
+   data.updatedAt=Math.max(Date.now(),localStamp+1);
+   const {error:writeError}=await cloudClient.from('user_data').upsert({user_id:cloudUser.id,payload:snapshot(),updated_at:new Date(data.updatedAt).toISOString()},{onConflict:'user_id'});
+   if(writeError)throw writeError;
+  }
+  cloudStatus='Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU');
+ }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase')}
+ finally{cloudBusy=false;showCloudStatus()}
+}
+async function initCloud(){
+ const cfg=window.BARSKOV_SUPABASE||{};
+ if(!cfg.url||!cfg.anonKey){cloudStatus='Добавь Project URL и anon/publishable key в supabase-config.js';return}
+ try{
+  if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=resolve;sc.onerror=()=>reject(new Error('Не загрузился Supabase SDK'));document.head.append(sc)});
+  cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
+  cloudUser=sessionData.session?.user||null;
+  cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Supabase подключён · войди или зарегистрируйся';
+  if(cloudUser){await syncCloud(true);watchCloud()}
+  cloudClient.auth.onAuthStateChange((event,session)=>{
+   cloudUser=session?.user||null;
+   cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Вы не вошли';
+   if(cloudUser){setTimeout(()=>{syncCloud(true);watchCloud()},0)}else if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
+   showCloudStatus();
+  });
+ }catch(e){cloudStatus='Не удалось подключить Supabase: '+(e.message||e);console.error(e)}
+}
+function watchCloud(){
+ if(!cloudClient||!cloudUser)return;
+ if(cloudChannel)cloudClient.removeChannel(cloudChannel);
+ cloudChannel=cloudClient.channel('user-data-'+cloudUser.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'user_data',filter:'user_id=eq.'+cloudUser.id},payload=>{
+  const stamp=Date.parse(payload.new.updated_at)||0;
+  if(stamp>Number(data.updatedAt||0)){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
+ }).subscribe();
+}
+
 const topics=['Механика','Работа и энергия','Давление','Тепловые явления','Электричество','Оптика','Колебания и волны','Астрономия и эксперименты'];
 const css='.pro-launch{position:fixed;left:18px;bottom:18px;z-index:99989;background:#1749d1;color:white;border:2px solid #17263d;padding:13px 18px;font-weight:900;box-shadow:5px 5px 0 #ff6b35;cursor:pointer}.pro-shade{display:none;position:fixed;inset:0;z-index:999999;background:#08111ded;padding:14px;align-items:center;justify-content:center}.pro-shade.open{display:flex}.pro-panel{width:min(1120px,100%);height:min(92vh,900px);overflow:auto;background:#f5f2e9;color:#17263d;border:2px solid #17263d;padding:18px;box-shadow:10px 10px 0 #1749d1;font:14px/1.5 system-ui}.pro-panel *{box-sizing:border-box}.pro-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #c9c6bc;padding-bottom:12px}.pro-head h2{margin:0;font-size:25px;letter-spacing:-.05em}.pro-close,.pro-btn{border:1.5px solid #17263d;background:#1749d1;color:white;padding:10px 14px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 #ff6b35}.pro-btn.alt{background:#fffdf8;color:#17263d;box-shadow:3px 3px 0 #d9d5ca}.pro-tabs{display:flex;gap:7px;overflow:auto;padding:13px 0}.pro-tabs button{white-space:nowrap;border:1px solid #bcb8ad;background:#fffdf8;padding:9px 12px;font-weight:850;cursor:pointer}.pro-tabs button.active{background:#17263d;color:white}.pro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.pro-card{background:#fffdf8;border:1px solid #d0ccc1;padding:14px;box-shadow:3px 3px 0 #e4e0d5}.pro-card h3{margin:0 0 8px}.pro-panel input,.pro-panel select,.pro-panel textarea{width:100%;padding:10px;border:1px solid #bdb9af;background:white;color:#17263d;margin:5px 0 10px}.pro-panel label{display:block;font-weight:800}.pro-muted{color:#697487;font-size:12px}.pro-stage{height:390px;background:#08172d;position:relative;margin:12px 0;border:1px solid #263d60;touch-action:pan-y}.pro-stage canvas{width:100%;height:100%;display:block}.pro-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.pro-readout{padding:10px;background:#eaf0ff;border-left:4px solid #1749d1;margin:10px 0}.pro-table{width:100%;border-collapse:collapse}.pro-table td,.pro-table th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.pro-chip{display:inline-block;background:#eaf0ff;padding:3px 8px;margin:2px;font-size:11px;font-weight:800}.pro-ok{color:#187346}.pro-warn{color:#a85c00}.pro-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pro-graph{width:100%;height:190px;background:#fff;border:1px solid #d0ccc1}.pro-panel details{background:#fffdf8;border:1px solid #ddd;padding:10px;margin:7px 0}.pro-panel summary{cursor:pointer;font-weight:850}@media(max-width:600px){.pro-shade{padding:4px}.pro-panel{height:96vh;padding:10px}.pro-stage{height:300px}.pro-launch{left:10px;bottom:10px}}';
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
 const launch=document.createElement('button');launch.className='pro-launch';launch.textContent='⚡ Физика PRO';
 const shade=document.createElement('div');shade.className='pro-shade';shade.innerHTML='<section class="pro-panel"><header class="pro-head"><div><div class="pro-muted">ФИЗИКА С БАРСКОВЫМ · PRO</div><h2>Исследуй. Измеряй. Развивайся.</h2></div><button class="pro-close">Закрыть ✕</button></header><nav class="pro-tabs"></nav><main id="pro-content"></main></section>';
 document.body.append(launch,shade);
-const tabs=[['3d','🧊 3D-движок'],['labs','🧪 Лабораторные'],['student','🎓 Ученик'],['teacher','🧑‍🏫 Учитель'],['audit','🔎 Аудит задач']];
+const tabs=[['3d','🧊 3D-движок'],['labs','🧪 Лабораторные'],['student','🎓 Ученик'],['teacher','🧑‍🏫 Учитель'],['account','☁️ Аккаунт'],['audit','🔎 Аудит задач']];
 let tab='3d',renderer=null,raf=0,sceneGroup=null,resizeObs=null;
 const stop3d=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(resizeObs)resizeObs.disconnect();resizeObs=null;if(renderer){renderer.dispose();renderer.domElement.remove()}renderer=null;sceneGroup=null};
 function open(){shade.classList.add('open');draw()}
 function close(){stop3d();shade.classList.remove('open')}
 launch.onclick=open;shade.querySelector('.pro-close').onclick=close;shade.addEventListener('click',e=>{if(e.target===shade)close()});
+initCloud();
 function draw(){stop3d();const nav=shade.querySelector('.pro-tabs');nav.innerHTML=tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'active':'')+'">'+t[1]+'</button>').join('');nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});const c=$('#pro-content');c.innerHTML=render();wire()}
 function render(){
+if(tab==='account')return '<div class="pro-grid"><div class="pro-card"><div class="pro-muted">SUPABASE AUTH · ОБЛАЧНЫЙ ПРОФИЛЬ</div><h3>Аккаунт ученика</h3><p>Регистрация по электронной почте и паролю. Пароль обрабатывает Supabase Auth.</p><label>Email<input id="pro-auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Пароль<input id="pro-auth-password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="pro-actions"><button class="pro-btn" id="pro-signup">Создать аккаунт</button><button class="pro-btn alt" id="pro-signin">Войти</button><button class="pro-btn alt" id="pro-signout">Выйти</button></div><div class="pro-readout" id="pro-cloud-status">'+esc(cloudStatus)+'</div><button class="pro-btn" id="pro-sync">Синхронизировать сейчас</button><p class="pro-muted">Если включено подтверждение email, проверь почту после регистрации.</p></div><div class="pro-card"><h3>Что хранится в облаке</h3><ul><li>Профиль ученика и класс</li><li>Прогресс и результаты Академии</li><li>Лабораторные измерения</li><li>Классы и задания учителя</li></ul><p class="pro-muted">Данные изолированы по аккаунтам политиками RLS. Общие классы с ученическими аккаунтами пока не реализованы.</p></div></div>';
 if(tab==='3d')return '<div class="pro-card"><div class="pro-muted">WEBGL · THREE.JS · УПРАВЛЯЕМАЯ 3D-СЦЕНА</div><div class="pro-grid"><label>Модель<select id="pro-model"><option value="pendulum">Маятник</option><option value="orbit">Орбитальное движение</option><option value="field">Электрическое поле</option><option value="gas">Молекулярный газ</option></select></label><label>Параметр модели<input id="pro-param" type="range" min="1" max="10" value="4"><span id="pro-param-v">4</span></label><label>Скорость анимации<input id="pro-speed" type="range" min=".2" max="2" step=".1" value="1"></label></div><div class="pro-stage" id="pro-stage"></div><div class="pro-readout" id="pro-3d-info">Загружаю 3D-движок…</div><p class="pro-muted">Перетаскивай мышью или пальцем, чтобы вращать сцену. Колёсико меняет масштаб. Модели учебные, параметры и масштабы указаны отдельно.</p></div>';
 if(tab==='labs')return '<div class="pro-grid"><div class="pro-card"><h3>Проведи эксперимент</h3><label>Лабораторная работа<select id="pro-lab"><option value="ohm">Закон Ома</option><option value="density">Определение плотности</option><option value="pressure">Давление жидкости</option><option value="heat">Нагрев воды</option><option value="lens">Собирающая линза</option><option value="pendulum">Маятник</option></select></label><div id="pro-lab-inputs"></div><button class="pro-btn" id="pro-measure">Добавить измерение</button><button class="pro-btn alt" id="pro-reset-lab">Сбросить опыт</button></div><div class="pro-card"><h3>Результаты и график</h3><div id="pro-lab-result" class="pro-readout">Выбери эксперимент и измени параметры</div><svg id="pro-graph" class="pro-graph" viewBox="0 0 500 190" role="img" aria-label="График измерений"></svg><div class="pro-actions"><button class="pro-btn" id="pro-report">Скачать отчёт</button></div></div></div><div class="pro-card"><h3>Журнал измерений</h3><div id="pro-measures"></div></div>';
 if(tab==='student')return '<div class="pro-grid"><div class="pro-card"><h3>Профиль ученика</h3><label>Имя<input id="pro-name" value="'+esc(data.student.name)+'" placeholder="Как тебя зовут?"></label><label>Класс<select id="pro-grade">'+['7','8','9'].map(x=>'<option '+(data.student.grade===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Цель<select id="pro-goal">'+['Школьная физика','Подготовка к ОГЭ','Олимпиада','Углублённое изучение'].map(x=>'<option '+(data.student.goal===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><button class="pro-btn" id="pro-save-student">Сохранить профиль</button></div><div class="pro-card"><h3>Мой прогресс</h3><div class="pro-readout"><b>'+data.completed.length+'</b> отметок о выполнении · <b>'+data.experiments.length+'</b> измерений</div><p>Учебная цель: '+esc(data.student.goal)+'</p><p>Класс: '+esc(data.student.grade)+'</p><p>Основной прогресс тренажёров хранится в локальном профиле Академии и дополнительной лаборатории.</p></div><div class="pro-card"><h3>Перенос между устройствами</h3><p>Экспортируй профиль и импортируй JSON на другом устройстве.</p><div class="pro-actions"><button class="pro-btn" id="pro-export">Экспорт профиля</button><label class="pro-btn alt">Импорт JSON<input type="file" id="pro-import" accept="application/json" style="display:none"></label></div></div></div>';
@@ -30,6 +80,7 @@ const mismatch=arr.filter(x=>{const a=Number(x.a);return !Number.isFinite(a)||Ma
 return '<div class="pro-grid"><div class="pro-card"><h3>Проверка банка задач</h3><div class="pro-readout"><b>'+arr.length+'</b> уникальных формулировок · <b>'+dups+'</b> повторов в двух банках · <b>'+missing.length+'</b> неполных записей</div><p>Найдены данные из '+(main.length?'основного':'')+(bank.length?' и дополнительного':'')+' банка. Автоматический аудит проверяет структуру и повторы, но не заменяет экспертную проверку физического решения.</p></div><div class="pro-card"><h3>Проверки качества</h3><p>Короткие/подозрительные объяснения: '+mismatch.length+'</p><p>Отсутствующие поля или нечисловые ответы: '+missing.length+'</p><p>Точные повторы формулировок: '+dups+'</p></div></div><div class="pro-card"><h3>Распределение по темам</h3><table class="pro-table"><tr><th>Тема</th><th>Задач</th></tr>'+topicsCount.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+x[1]+'</td></tr>').join('')+'</table></div><div class="pro-card"><h3>Подозрительные записи для ручной проверки</h3><div style="max-height:350px;overflow:auto">'+mismatch.slice(0,100).map((x,i)=>'<details><summary>'+esc(x.topic)+' · '+esc(x.level)+' · '+esc(x.q.slice(0,140))+'</summary><p><b>Ответ:</b> '+esc(x.a)+' '+esc(x.unit)+'</p><p>'+esc(x.explain)+'</p></details>').join('')+'</div><p class="pro-muted">Отметки аудита не изменяют ответы в исходном банке.</p></div>';
 }
 function wire(){
+if(tab==='account')initAccount();
 if(tab==='3d')init3d();
 if(tab==='labs')initLabs();
 if(tab==='student'){
@@ -38,6 +89,14 @@ $('#pro-export').onclick=()=>download('barskov-profile.json',JSON.stringify({pro
 $('#pro-import').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(x.pro)data=x.pro;if(x.academy)localStorage.setItem('barskov_academy_v1',x.academy);if(x.plus)localStorage.setItem('barskov_plus_v1',x.plus);save();draw()}catch(err){alert('Не удалось импортировать файл: '+err.message)}};
 }
 if(tab==='teacher')initTeacher();
+}
+function initAccount(){
+ const email=()=>$('#pro-auth-email').value.trim(),password=()=>$('#pro-auth-password').value,status=$('#pro-cloud-status');
+ $('#pro-signup').onclick=async()=>{if(!cloudClient){status.textContent=cloudStatus;return}const e=email(),p=password();if(!e||p.length<8){status.textContent='Укажи email и пароль не короче 8 символов';return}const {data:result,error}=await cloudClient.auth.signUp({email:e,password:p,options:{emailRedirectTo:location.origin+location.pathname}});status.textContent=error?error.message:(result.session?'Аккаунт создан, вход выполнен':'Аккаунт создан. Подтверди email по ссылке из письма.')};
+ $('#pro-signin').onclick=async()=>{if(!cloudClient){status.textContent=cloudStatus;return}const {error}=await cloudClient.auth.signInWithPassword({email:email(),password:password()});status.textContent=error?error.message:'Вход выполнен'};
+ $('#pro-signout').onclick=async()=>{if(!cloudClient)return;const {error}=await cloudClient.auth.signOut();status.textContent=error?error.message:'Вы вышли из аккаунта'};
+ $('#pro-sync').onclick=()=>syncCloud(false);
+ showCloudStatus();
 }
 function download(name,content,type){const u=URL.createObjectURL(new Blob([content],{type:type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function initTeacher(){const roster=$('#pro-roster'),assign=$('#pro-assignment-list');function refresh(){roster.innerHTML=data.classes.map((c,i)=>'<div class="pro-readout"><b>'+esc(c.name)+'</b><br>'+c.pupils.map((p,j)=>esc(p)+' <button data-del="'+i+':'+j+'">×</button>').join(' · ')+'</div>').join('')||'Пока нет классов';assign.innerHTML=data.assignments.map((a,i)=>'<div class="pro-readout"><b>'+esc(a.topic)+'</b> · '+esc(a.class)+' · до '+esc(a.deadline||'без срока')+'<p>'+esc(a.text)+'</p><button data-assign="'+i+'">Удалить</button></div>').join('')||'Заданий пока нет';roster.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{let [i,j]=b.dataset.del.split(':').map(Number);data.classes[i].pupils.splice(j,1);save();refresh()});assign.querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>{data.assignments.splice(Number(b.dataset.assign),1);save();refresh()})}$('#pro-add-pupil').onclick=()=>{const name=$('#pro-pupil').value.trim(),cl=$('#pro-class').value.trim();if(!name||!cl)return;let c=data.classes.find(x=>x.name===cl);if(!c){c={name:cl,pupils:[]};data.classes.push(c)}if(!c.pupils.includes(name))c.pupils.push(name);save();$('#pro-pupil').value='';refresh()};$('#pro-create-assignment').onclick=()=>{const cl=$('#pro-class').value.trim()||data.classes[0]?.name||'Класс';data.assignments.push({class:cl,topic:$('#pro-assignment-topic').value,text:$('#pro-assignment-text').value.trim(),deadline:$('#pro-deadline').value,created:new Date().toISOString()});save();refresh()};$('#pro-export-class').onclick=()=>download('barskov-class.json',JSON.stringify({classes:data.classes,assignments:data.assignments},null,2),'application/json');$('#pro-import-class').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(Array.isArray(x.classes))data.classes=x.classes;if(Array.isArray(x.assignments))data.assignments=x.assignments;save();refresh()}catch(err){alert('Ошибка импорта: '+err.message)}};$('#pro-csv').onclick=()=>{let rows=[['Класс','Ученик','Статус'],...data.classes.flatMap(c=>c.pupils.map(p=>[c.name,p,'Не отмечено']))];download('barskov-gradebook.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv')};refresh()}
