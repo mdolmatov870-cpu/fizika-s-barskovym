@@ -261,3 +261,13 @@ test('Physics Pro: account UI and repeatable measurement uncertainty', async ({ 
   await expect(page.locator('#pro-measures')).toContainText('5 повторов');
   expect(errors).toEqual([]);
 });
+
+
+test('homepage metadata and accessible loading state', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/Физика с Барсковым/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Интерактивная физика/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://mdolmatov870-cpu.github.io/fizika-s-barskovym/');
+  await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('#ba-launch')).toBeVisible({ timeout: 15000 });
+});
