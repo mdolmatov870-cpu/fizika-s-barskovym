@@ -3,7 +3,7 @@ if(window.__barskovPro)return;window.__barskovPro=true;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='barskov_pro_v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
 let data=Object.assign({student:{name:'',grade:'8',goal:'Олимпиада'},classes:[],experiments:[],assignments:[],completed:[]},load());
-let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudPending=false,cloudTimer=0,cloudChannel=null,authSubscription=null;
+let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudPending=false,cloudWriteStamp=0,cloudTimer=0,cloudChannel=null,authSubscription=null;
 function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1')}}
 function applySnapshot(x){if(!x)return;if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);localStorage.setItem(KEY,JSON.stringify(data))}
 function save(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));if(cloudClient&&cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}}
@@ -23,6 +23,7 @@ async function syncCloud(preferRemote=false){
   else{
    const writeStamp=Math.max(Date.now(),localStamp+1);
    const payload=snapshot();
+   cloudWriteStamp=writeStamp;
    const {error:writeError}=await cloudClient.from('user_data').upsert({user_id:uid,payload,updated_at:new Date(writeStamp).toISOString()},{onConflict:'user_id'});
    if(writeError)throw writeError;
    if(Number(data.updatedAt||0)<=writeStamp){data.updatedAt=writeStamp;localStorage.setItem(KEY,JSON.stringify(data))}
@@ -30,7 +31,7 @@ async function syncCloud(preferRemote=false){
   cloudStatus='Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU');
  }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase')}
  finally{
-  cloudBusy=false;showCloudStatus();
+  cloudBusy=false;cloudWriteStamp=0;showCloudStatus();
   if(cloudPending&&cloudClient&&cloudUser){cloudPending=false;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),120)}
  }
 }
@@ -61,7 +62,8 @@ function watchCloud(){
  cloudChannel=cloudClient.channel('user-data-'+watchedUser).on('postgres_changes',{event:'*',schema:'public',table:'user_data',filter:'user_id=eq.'+watchedUser},payload=>{
   if(!cloudUser||cloudUser.id!==watchedUser||!payload.new)return;
   const stamp=Date.parse(payload.new.updated_at)||0;
-  if(stamp>Number(data.updatedAt||0)&&!cloudBusy){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
+  if(cloudBusy){if(stamp>Math.max(Number(data.updatedAt||0),cloudWriteStamp))cloudPending=true;return;}
+  if(stamp>Number(data.updatedAt||0)){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
  }).subscribe();
 }
 
