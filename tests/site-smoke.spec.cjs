@@ -2,10 +2,17 @@ const { test, expect } = require('@playwright/test');
 
 async function openSite(page) {
   const pageErrors = [];
+  const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('requestfailed', request => failedRequests.push(request.url() + ': ' + request.failure()?.errorText));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#ba-launch')).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('#bp-launch')).toBeVisible();
+  try {
+    await expect(page.locator('#ba-launch')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#bp-launch')).toBeVisible();
+  } catch (error) {
+    const status = await page.locator('#status').textContent().catch(() => 'status element missing');
+    throw new Error('Site loader failed. Status: ' + status + '. Page errors: ' + pageErrors.join(' | ') + '. Failed requests: ' + failedRequests.join(' | ') + '. Original: ' + error.message);
+  }
   return pageErrors;
 }
 
