@@ -235,3 +235,24 @@ test('Physics Pro: WebGL, virtual experiments, student profile, teacher tools an
   await expect(page.locator('#pro-3d-info')).not.toBeEmpty({ timeout: 15000 });
   expect(errors).toEqual([]);
 });
+
+
+test('Physics Pro: account UI and repeatable measurement uncertainty', async ({ page }) => {
+  const errors = await openSite(page);
+  await page.locator('.pro-launch').click();
+  await page.locator('.pro-tabs button[data-t="account"]').click();
+  await expect(page.locator('#pro-auth-email')).toBeVisible();
+  await expect(page.locator('#pro-signup')).toBeVisible();
+  await expect(page.locator('#pro-sync')).toBeVisible();
+
+  await page.locator('.pro-tabs button[data-t="labs"]').click();
+  await expect(page.locator('#pro-repeat')).toHaveValue('3');
+  await page.locator('#pro-lab').selectOption('lens');
+  await page.locator('#pro-repeat').selectOption('5');
+  await page.locator('#pro-lab-inputs input').nth(0).fill('10');
+  await page.locator('#pro-lab-inputs input').nth(1).fill('5');
+  await page.locator('#pro-measure').click();
+  await expect(page.locator('#pro-lab-result')).toContainText('Виртуальное изображение');
+  await expect(page.locator('#pro-measures')).toContainText('5 повторов');
+  expect(errors).toEqual([]);
+});
