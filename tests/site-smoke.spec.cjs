@@ -4,6 +4,8 @@ async function openSite(page) {
   const pageErrors = [];
   const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('response', response => { if (/academy\\.js|extras\\.js/.test(response.url())) console.log('ASSET', response.status(), response.url()); });
+  page.on('console', message => { if (message.type() === 'error') console.log('CONSOLE_ERROR', message.text()); });
   page.on('requestfailed', request => failedRequests.push(request.url() + ': ' + request.failure()?.errorText));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   try {
@@ -26,6 +28,8 @@ test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', as
   }
 
   await page.locator('#ba-tabs button[data-t="bank"]').click();
+  console.log('ACADEMY_LAUNCHERS', await page.locator('#ba-launch').count(), 'SCRIPTS', await page.locator('script[src]').evaluateAll(nodes => nodes.map(n => n.src)));
+  console.log('BANK_LEVEL_OPTIONS', await page.locator('#banklevel option').allTextContents());
   await page.locator('#banklevel').selectOption({ label: 'Школьные · базовый' });
   await expect(page.locator('#banklist')).toContainText('Показано 40 из 240 задач');
   await page.locator('#banklist details summary').first().click();
