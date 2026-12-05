@@ -70,7 +70,7 @@ test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', as
 test('extras: all tabs and interactive controls', async ({ page }) => {
   const errors = await openSite(page);
   await page.locator('#bp-launch').click();
-  const tabs = ['league', '3d', 'lab', 'battle', 'gen', 'oge', 'helper', 'daily', 'errors', 'map', 'teacher'];
+  const tabs = ['league', '3d', 'lab', 'battle', 'gen', 'oge', 'helper', 'daily', 'errors', 'map'];
   for (const tab of tabs) {
     await page.locator('#bp-tabs button[data-tab="' + tab + '"]').click();
     await expect(page.locator('#bp-content')).not.toBeEmpty();
@@ -104,12 +104,6 @@ test('extras: all tabs and interactive controls', async ({ page }) => {
   await page.locator('#dailyq-val').fill('0');
   await page.locator('#dailyq-check').click();
   await expect(page.locator('#dailyq-out')).toContainText('Разберём решение');
-
-  await page.locator('#bp-tabs button[data-tab="teacher"]').click();
-  await page.locator('#teacher-class').fill('8А');
-  await page.locator('#teacher-task').fill('Повторить давление');
-  await page.locator('#teacher-save').click();
-  await expect(page.locator('#teacher-out')).toContainText('8А');
 
   expect(errors).toEqual([]);
 });
@@ -195,11 +189,11 @@ test('wow homepage, motion and interactive 3D physics experiments', async ({ pag
 });
 
 
-test('Physics Pro: WebGL, virtual experiments, student profile, teacher tools and bank audit', async ({ page }) => {
+test('Physics Pro: WebGL, virtual experiments, student profile, student tools and bank audit', async ({ page }) => {
   const errors = await openSite(page);
   await expect(page.locator('.pro-launch')).toBeVisible();
   await page.locator('.pro-launch').click();
-  const tabs = ['3d', 'labs', 'student', 'teacher', 'audit'];
+  const tabs = ['3d', 'labs', 'student', 'audit'];
   for (const tab of tabs) await expect(page.locator('.pro-tabs button[data-t="' + tab + '"]')).toBeVisible();
 
   await page.locator('.pro-tabs button[data-t="labs"]').click();
@@ -222,11 +216,6 @@ test('Physics Pro: WebGL, virtual experiments, student profile, teacher tools an
   await page.locator('#pro-save-student').click();
   await expect(page.locator('#pro-name')).toHaveValue('Тестовый ученик');
 
-  await page.locator('.pro-tabs button[data-t="teacher"]').click();
-  await page.locator('#pro-class').fill('9А');
-  await page.locator('#pro-pupil').fill('Ученик 1');
-  await page.locator('#pro-add-pupil').click();
-  await expect(page.locator('#pro-roster')).toContainText('Ученик 1');
   await page.locator('#pro-assignment-text').fill('Решить задачи по механике');
   await page.locator('#pro-create-assignment').click();
   await expect(page.locator('#pro-assignment-list')).toContainText('Решить задачи по механике');
