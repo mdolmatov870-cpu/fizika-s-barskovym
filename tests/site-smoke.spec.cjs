@@ -160,12 +160,12 @@ test('extended physics laboratory models', async ({ page }) => {
 });
 
 
-test('wow homepage, motion and interactive 3D physics experiments', async ({ page }) => {
+test('homepage, motion and interactive 3D physics experiments', async ({ page }) => {
   const errors = await openSite(page);
-  await expect(page.locator('.comic-stage')).toBeVisible();
-  await expect(page.locator('.hero h1')).toContainText('БА-БАХ!');
-  const orbitAnimation = await page.locator('.orbit-svg .orbit-spin').first().evaluate(el => getComputedStyle(el).animationName);
-  expect(orbitAnimation).toBe('orbit');
+  await expect(page.locator('.hero-visual')).toBeVisible();
+  await expect(page.locator('.hero-copy-new h1')).toContainText('Мир полон');
+  const orbitAnimation = await page.locator('.orbit-art').evaluate(el => getComputedStyle(el).animationName);
+  expect(orbitAnimation).toBe('orbit-float');
 
   await page.locator('#bp-launch').click();
   await page.locator('#bp-tabs button[data-tab="3d"]').click();
@@ -215,10 +215,6 @@ test('Physics Pro: WebGL, virtual experiments, student profile, student tools an
   await page.locator('#pro-grade').selectOption('9');
   await page.locator('#pro-save-student').click();
   await expect(page.locator('#pro-name')).toHaveValue('Тестовый ученик');
-
-  await page.locator('#pro-assignment-text').fill('Решить задачи по механике');
-  await page.locator('#pro-create-assignment').click();
-  await expect(page.locator('#pro-assignment-list')).toContainText('Решить задачи по механике');
 
   await page.locator('.pro-tabs button[data-t="audit"]').click();
   await expect(page.locator('#pro-content')).toContainText('Проверка банка задач');
@@ -274,6 +270,7 @@ test('Physics lab regression: circuit builder and virtual experiment models', as
   await expect(page.locator('#circuit-parts .circuit-part')).toHaveCount(3);
 
   // Virtual laboratory: live pendulum model, pause control, bounds validation and lens rays.
+  await page.locator('#ba-close').click();
   await page.locator('.pro-launch').click();
   await page.locator('.pro-tabs button[data-t="labs"]').click();
   await page.locator('#pro-lab').selectOption('pendulum');

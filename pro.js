@@ -182,7 +182,7 @@ function renderSimulation(){
 const mode=$('#pro-lab').value,vals=[...$('#pro-lab-inputs').querySelectorAll('input[data-i]')].map((x,i)=>{const s=specs[mode][i],v=Number(x.value);return Number.isFinite(v)?Math.min(s[3],Math.max(s[2],v)):s[1]});
 const box=$('#pro-lab-sim');let html='';
 if(mode==='pendulum'){
-const length=vals[0]||1,measured=vals[1]/10,period=2*Math.PI*Math.sqrt(length/9.81),speed=Math.max(.65,Math.min(3,period/2)),rod=70+length/5*70,bob=32+rod;
+const length=vals[0]||1,measured=vals[1]/10,period=2*Math.PI*Math.sqrt(length/9.81),speed=period/2,rod=70+length/5*70,bob=32+rod;
 html='<div class="pro-sim-head"><b>Маятник</b><span>Теория: T₀ = '+period.toFixed(2)+' с · измерено: '+measured.toFixed(2)+' с</span></div><svg viewBox="0 0 440 250" role="img" aria-label="Анимированная модель математического маятника"><path d="M105 30 H335" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="220" cy="32" r="7" fill="#ff6b35"/><g class="pro-pendulum-arm" style="transform-box:view-box;transform-origin:220px 32px;animation-duration:'+speed.toFixed(2)+'s"><path d="M220 32 V'+bob.toFixed(1)+'" stroke="#1749d1" stroke-width="5"/><circle cx="220" cy="'+(bob+6).toFixed(1)+'" r="23" fill="#ff6b35" stroke="#17263d" stroke-width="4"/><path d="M220 32 V'+(bob+6).toFixed(1)+'" stroke="#fff" stroke-width="2" stroke-dasharray="4 7"/></g><path d="M135 210 Q220 245 305 210" fill="none" stroke="currentColor" stroke-dasharray="5 6" opacity=".5"/><text x="220" y="238" text-anchor="middle" fill="currentColor" font-size="12">Малая амплитуда · без сопротивления воздуха</text></svg><div class="pro-sim-actions"><button type="button" class="pro-btn alt" id="pro-sim-toggle">Пауза</button><span class="pro-muted">Длина нити: '+length.toFixed(2)+' м · g = 9,81 м/с²</span></div>';
 }else if(mode==='ohm'){
 const u=vals[0]||12,r=vals[1]||6;
@@ -191,7 +191,7 @@ html='<div class="pro-sim-head"><b>Электрическая цепь</b><span>
 const f=vals[0],obj=vals[1],b=Math.abs(obj-f)<1e-8?Infinity:f*obj/(obj-f),scale=Math.min(3,155/obj,90/f),objectPx=obj*scale,xObject=220-objectPx,focalPx=f*scale,imageX=Number.isFinite(b)?220+Math.max(-150,Math.min(170,b*scale)):415,imageY=Number.isFinite(b)?Math.max(4,Math.min(166,85+47*(imageX-220)/objectPx)):85;
 let rays='';
 if(!Number.isFinite(b)){
-rays='<path d="M'+xObject+' 38 H220 L415 38" stroke="#ff6b35" stroke-width="2.5" fill="none"/><path d="M'+xObject+' 38 L415 132" stroke="#3e70e8" stroke-width="2.5" fill="none"/><text x="330" y="24" fill="currentColor" font-size="11">Изображение на бесконечности</text>';
+rays='<path d="M'+xObject+' 38 H220 L415 '+(38+195*47/focalPx).toFixed(1)+'" stroke="#ff6b35" stroke-width="2.5" fill="none"/><path d="M'+xObject+' 38 L220 85 L415 '+(85+195*47/objectPx).toFixed(1)+'" stroke="#3e70e8" stroke-width="2.5" fill="none"/><text x="300" y="24" fill="currentColor" font-size="11">Изображение на бесконечности</text>';
 }else if(b>0){
 rays='<path d="M'+xObject+' 38 H220 L'+imageX.toFixed(1)+' '+imageY.toFixed(1)+'" stroke="#ff6b35" stroke-width="2.5" fill="none"/><path d="M'+xObject+' 38 L220 85 L'+imageX.toFixed(1)+' '+imageY.toFixed(1)+'" stroke="#3e70e8" stroke-width="2.5" fill="none"/><path d="M'+imageX.toFixed(1)+' 85 V'+(imageY+42).toFixed(1)+'" stroke="#b7e65b" stroke-width="4"/>';
 }else{
