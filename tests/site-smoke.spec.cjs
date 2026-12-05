@@ -2,10 +2,11 @@ const { test, expect } = require('@playwright/test');
 
 async function openSite(page) {
   const pageErrors = [];
+  const consoleErrors = [];
   const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('response', response => { if (/academy\\.js|extras\\.js/.test(response.url())) console.log('ASSET', response.status(), response.url()); });
-  page.on('console', message => { if (message.type() === 'error') console.log('CONSOLE_ERROR', message.text()); });
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('requestfailed', request => failedRequests.push(request.url() + ': ' + request.failure()?.errorText));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   try {
@@ -15,13 +16,13 @@ async function openSite(page) {
     const status = await page.locator('#status').textContent().catch(() => 'status element missing');
     throw new Error('Site loader failed. Status: ' + status + '. Page errors: ' + pageErrors.join(' | ') + '. Failed requests: ' + failedRequests.join(' | ') + '. Original: ' + error.message);
   }
-  return pageErrors;
+  return [...pageErrors, ...consoleErrors];
 }
 
 test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', async ({ page }) => {
   const errors = await openSite(page);
   await page.locator('#ba-launch').click();
-  const tabs = ['sim', 'lab', 'models', 'formulas', 'summative', 'exam', 'bank', 'daily', 'errors'];
+  const tabs = ['sim', 'lab', 'models', 'formulas', 'adaptive', 'profile', 'summative', 'exam', 'bank', 'daily', 'errors'];
   for (const tab of tabs) {
     await page.locator('#ba-tabs button[data-t="' + tab + '"]').click();
     await expect(page.locator('#ba-content')).not.toBeEmpty();
@@ -63,7 +64,7 @@ test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', as
 test('extras: all tabs and interactive controls', async ({ page }) => {
   const errors = await openSite(page);
   await page.locator('#bp-launch').click();
-  const tabs = ['league', 'lab', 'battle', 'gen', 'oge', 'helper', 'daily', 'errors', 'map', 'teacher'];
+  const tabs = ['league', '3d', 'lab', 'battle', 'gen', 'oge', 'helper', 'daily', 'errors', 'map', 'teacher'];
   for (const tab of tabs) {
     await page.locator('#bp-tabs button[data-tab="' + tab + '"]').click();
     await expect(page.locator('#bp-content')).not.toBeEmpty();
@@ -167,7 +168,7 @@ test('wow homepage, motion and interactive 3D physics experiments', async ({ pag
   await expect(page.locator('#bp3-result')).toContainText('температур');
 
   await page.locator('#bp3-mode').selectOption('orbit');
-  await expect(page.locator('#bp3-result')).toContainText('орбите');
+  await expect(page.locator('#bp3-result')).toContainText('орбита');
   await page.locator('#bp3-radius').evaluate(el => { el.value = '6'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(page.locator('#bp3-radius-v')).toContainText('6.0');
 
