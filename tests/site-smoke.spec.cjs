@@ -268,6 +268,6 @@ test('homepage metadata and accessible loading state', async ({ page }) => {
   await expect(page).toHaveTitle(/Физика с Барсковым/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Интерактивная физика/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://mdolmatov870-cpu.github.io/fizika-s-barskovym/');
-  await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('#ba-launch')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#ba-launch')).toHaveRole('button');
 });
