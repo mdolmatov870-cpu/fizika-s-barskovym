@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f4f6f8">
+<meta name="theme-color" content="#080b14">
 <title>Физика с Барсковым — загрузка v5.0</title>
-<style>body{font:16px Arial,sans-serif;color:#202833;background:#f4f6f8;padding:2rem;max-width:680px;margin:auto}h1{font-size:1.35rem}p{color:#66717d}</style>
+<style>body{font:16px Arial,sans-serif;color:#f4f6ff;background:#080b14;padding:2rem;max-width:680px;margin:auto}h1{font-size:1.35rem}p{color:#aab7cf}</style>
 </head>
 <body>
 <h1>Физика с Барсковым</h1>
@@ -23,7 +23,25 @@
   const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const html=await new Response(stream).text();
-  document.open();document.write(html);document.close();
+  const themed=html.replace(/<\/head>/i, '<style id="barskov-dark-theme">
+:root{color-scheme:dark;--bg:#080b14;--panel:#111a2b;--panel2:#17243a;--line:#293b5c;--text:#f4f6ff;--muted:#aab7cf;--yellow:#ffd43b;--blue:#3978df}
+html,body{background:#080b14!important;color:#f4f6ff!important}
+body{background:radial-gradient(ellipse at 50% -20%,#172b50 0%,#080b14 62%) fixed!important;color:#f4f6ff!important}
+body *{border-color:#293b5c}
+h1,h2,h3,h4,h5,h6,p,span,label,li,td,th,small,strong,b{color:inherit}
+a{color:#ffd43b!important}
+header,nav,aside,main,footer,.app,.container,.wrapper,.content,.sidebar,.topbar,.navbar{color:#f4f6ff}
+header,nav,.topbar,.navbar,.sidebar,.card,.panel,.lesson-card,.topic-card,.task-card,.modal,.profile-card,.stat-card,.unit-card,section,article{background-color:#111a2b!important;color:#f4f6ff!important;border-color:#293b5c!important}
+button,.btn,[role="button"],input[type="submit"]{background:#ffd43b!important;color:#101827!important;border-color:#ffd43b!important;font-weight:700}
+button:hover,.btn:hover,[role="button"]:hover{background:#ffe477!important}
+input,textarea,select{background:#111a2b!important;color:#f4f6ff!important;border:1px solid #405578!important}
+input::placeholder,textarea::placeholder{color:#91a0ba!important}
+table{background:#111a2b!important;color:#f4f6ff!important}
+tr:nth-child(even){background:#17243a!important}
+hr{border-color:#293b5c!important}
+[style*="background: white"],[style*="background:white"],[style*="background-color: white"],[style*="background-color:white"],[style*="background: #fff"],[style*="background:#fff"],[style*="background-color: #fff"],[style*="background-color:#fff"]{background:#111a2b!important;color:#f4f6ff!important}
+</style>\\n</head>');
+  document.open();document.write(themed);document.close();
  }catch(e){
   document.getElementById('status').textContent='Не удалось загрузить v5.0: '+e.message+'. Обновите страницу через минуту.';
  }
