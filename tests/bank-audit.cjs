@@ -1,0 +1,20 @@
+const fs=require('node:fs');
+const academy=fs.readFileSync('academy.js','utf8');
+const extras=fs.readFileSync('extras.js','utf8');
+function extract(source,start,end,trimSemicolon){const a=source.indexOf(start);if(a<0)throw Error('Array start missing: '+start);const b=source.indexOf(end,a);if(b<0)throw Error('Array end missing: '+end);let raw=source.slice(a+start.length-(start.endsWith('[')?1:0),b).trim();if(trimSemicolon)raw=raw.replace(/;$/,'');return JSON.parse(raw)}
+const bankStart='const bank=',bankEnd='\nwindow.__barskovOlympiadBank';
+const main=extract(academy,bankStart,bankEnd,false);
+const extraStart=',B=',extraEnd='\nwindow.__barskovTaskBank';
+const plus=extract(extras,extraStart,extraEnd,true);
+const topics=['Механика','Работа и энергия','Давление','Тепловые явления','Электричество','Оптика','Колебания и волны','Астрономия и эксперименты'];
+const expected=[35,29,31,30,31,29,28,27];
+const levels={'I · базовый':69,'II · повышенный':69,'III · сложный':62,'Школьные · базовый':40};
+if(main.length!==240||plus.length!==240)throw Error('Expected 240 tasks in each bank; got '+main.length+' and '+plus.length);
+const seen=new Set(),duplicates=[];
+main.forEach((q,i)=>{if(!Array.isArray(q)||q.length!==6||!topics.includes(q[0])||typeof q[1]!=='string'||!Number.isFinite(q[2])||!q[3]||!q[4]||!levels[q[5]])throw Error('Invalid task record at '+i);const k=q[1].trim().toLowerCase();if(seen.has(k))duplicates.push(i);seen.add(k);if(q[0]!==plus[i].t||q[1]!==plus[i].q||q[2]!==plus[i].a||q[3]!==plus[i].u||q[4]!==plus[i].e||q[5]!==plus[i].level)throw Error('Banks are out of sync at '+i)});
+if(duplicates.length)throw Error('Duplicate question statements: '+duplicates.join(','));
+topics.forEach((t,i)=>{const n=main.filter(q=>q[0]===t).length;if(n!==expected[i])throw Error(t+' expected '+expected[i]+' tasks, got '+n)});
+Object.entries(levels).forEach(([l,n])=>{const actual=main.filter(q=>q[5]===l).length;if(actual!==n)throw Error(l+' expected '+n+', got '+actual)});
+console.log('PASS: 240 tasks, 0 exact duplicate statements, all fields present, banks synchronized.');
+console.log('Topics: '+topics.map((t,i)=>t+' '+expected[i]).join('; '));
+console.log('Levels: '+Object.entries(levels).map(([k,v])=>k+' '+v).join('; '));
