@@ -34,11 +34,11 @@ async function initCloud(){
   const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
   cloudUser=sessionData.session?.user||null;
   cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Supabase подключён · войди или зарегистрируйся';
-  if(cloudUser){await syncCloud(true);watchCloud()}
+  if(cloudUser){await syncCloud(false);watchCloud()}
   cloudClient.auth.onAuthStateChange((event,session)=>{
    cloudUser=session?.user||null;
    cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Вы не вошли';
-   if(cloudUser){setTimeout(()=>{syncCloud(true);watchCloud()},0)}else if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
+   if(cloudUser){setTimeout(()=>{syncCloud(false);watchCloud()},0)}else if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
    showCloudStatus();
   });
  }catch(e){cloudStatus='Не удалось подключить Supabase: '+(e.message||e);console.error(e)}
@@ -46,7 +46,7 @@ async function initCloud(){
 function watchCloud(){
  if(!cloudClient||!cloudUser)return;
  if(cloudChannel)cloudClient.removeChannel(cloudChannel);
- cloudChannel=cloudClient.channel('user-data-'+cloudUser.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'user_data',filter:'user_id=eq.'+cloudUser.id},payload=>{
+ cloudChannel=cloudClient.channel('user-data-'+cloudUser.id) .on('postgres_changes',{event:'*',schema:'public',table:'user_data',filter:'user_id=eq.'+cloudUser.id},payload=>{
   const stamp=Date.parse(payload.new.updated_at)||0;
   if(stamp>Number(data.updatedAt||0)){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
  }).subscribe();
