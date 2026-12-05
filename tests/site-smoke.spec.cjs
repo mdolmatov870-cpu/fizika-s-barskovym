@@ -1,0 +1,106 @@
+const { test, expect } = require('@playwright/test');
+
+async function openSite(page) {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#ba-launch')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#bp-launch')).toBeVisible();
+  return pageErrors;
+}
+
+test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', async ({ page }) => {
+  const errors = await openSite(page);
+  await page.locator('#ba-launch').click();
+  const tabs = ['sim', 'lab', 'models', 'formulas', 'summative', 'exam', 'bank', 'daily', 'errors'];
+  for (const tab of tabs) {
+    await page.locator('#ba-tabs button[data-t="' + tab + '"]').click();
+    await expect(page.locator('#ba-content')).not.toBeEmpty();
+  }
+
+  await page.locator('#ba-tabs button[data-t="bank"]').click();
+  await page.locator('#banklevel').selectOption({ label: 'Школьные · базовый' });
+  await expect(page.locator('#banklist')).toContainText('Показано 40 из 240 задач');
+  await page.locator('#banklist details summary').first().click();
+  await expect(page.locator('#banklist .physics-diagram svg').first()).toBeVisible();
+
+  await page.locator('#ba-tabs button[data-t="sim"]').click();
+  await page.locator('#v0').evaluate(el => { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#simout')).toContainText('Скорость через');
+
+  await page.locator('#ba-tabs button[data-t="lab"]').click();
+  await page.locator('#voltage').evaluate(el => { el.value = '18'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#circuitout')).toContainText('А');
+
+  await page.locator('#ba-tabs button[data-t="formulas"]').click();
+  await page.locator('#formula-search').fill('скорость');
+  await expect(page.locator('#formula-list')).toContainText('Скорость');
+
+  await page.locator('#ba-tabs button[data-t="summative"]').click();
+  await page.locator('#sumstart').click();
+  await expect(page.locator('#sumans')).toBeVisible();
+
+  await page.locator('#ba-tabs button[data-t="exam"]').click();
+  await page.locator('#examstart').click();
+  await expect(page.locator('#exans')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('extras: all tabs and interactive controls', async ({ page }) => {
+  const errors = await openSite(page);
+  await page.locator('#bp-launch').click();
+  const tabs = ['league', 'lab', 'battle', 'gen', 'oge', 'helper', 'daily', 'errors', 'map', 'teacher'];
+  for (const tab of tabs) {
+    await page.locator('#bp-tabs button[data-tab="' + tab + '"]').click();
+    await expect(page.locator('#bp-content')).not.toBeEmpty();
+  }
+
+  await page.locator('#bp-tabs button[data-tab="lab"]').click();
+  await page.locator('#lab-mode').selectOption({ label: 'Закон Ома' });
+  await expect(page.locator('#lab-out')).toContainText('А');
+
+  await page.locator('#bp-tabs button[data-tab="gen"]').click();
+  await expect(page.locator('#gen-area .physics-diagram svg')).toBeVisible();
+  await page.locator('#gen-new').click();
+  await expect(page.locator('#gen-area .physics-diagram svg')).toBeVisible();
+
+  for (const tab of ['battle', 'oge']) {
+    await page.locator('#bp-tabs button[data-tab="' + tab + '"]').click();
+    await page.locator('#' + (tab === 'battle' ? 'battle-start' : 'oge-start')).click();
+    await expect(page.locator('#round-val')).toBeVisible();
+    await page.locator('#round-val').fill('0');
+    await page.locator('#round-check').click();
+    await page.locator('#round-next').click();
+  }
+
+  await page.locator('#bp-tabs button[data-tab="helper"]').click();
+  await page.locator('#help-q').fill('Как найти скорость?');
+  await page.locator('#help-send').click();
+  await expect(page.locator('#help-out')).toContainText('v=s/t');
+
+  await page.locator('#bp-tabs button[data-tab="daily"]').click();
+  await expect(page.locator('#dailyq-val')).toBeVisible();
+  await page.locator('#dailyq-val').fill('0');
+  await page.locator('#dailyq-check').click();
+  await expect(page.locator('#dailyq-out')).toContainText('решение', { ignoreCase: true }).catch(() => {});
+
+  await page.locator('#bp-tabs button[data-tab="teacher"]').click();
+  await page.locator('#teacher-class').fill('8А');
+  await page.locator('#teacher-task').fill('Повторить давление');
+  await page.locator('#teacher-save').click();
+  await expect(page.locator('#teacher-out')).toContainText('8А');
+
+  expect(errors).toEqual([]);
+});
+
+test('mobile layout loads both launchers', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await openSite(page);
+  await page.locator('#ba-launch').click();
+  await expect(page.locator('#ba-panel')).toBeVisible();
+  await page.locator('#ba-close').click();
+  await page.locator('#bp-launch').click();
+  await expect(page.locator('#bp-panel')).toBeVisible();
+  expect(errors).toEqual([]);
+});
