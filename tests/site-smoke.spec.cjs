@@ -29,6 +29,8 @@ test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', as
 
   await page.locator('#ba-tabs button[data-t="bank"]').click();
   console.log('ACADEMY_LAUNCHERS', await page.locator('#ba-launch').count(), 'SCRIPTS', await page.locator('script[src]').evaluateAll(nodes => nodes.map(n => n.src)));
+  console.log('ACADEMY_FLAGS', await page.evaluate(() => ({ legacy: window.__barskovAcademy, current: window.__barskovAcademyV2 })));
+  console.log('ACADEMY_FILE', await page.evaluate(async () => { const t = await (await fetch('/academy.js?v=64095bd')).text(); return { length: t.length, schoolRows: (t.match(/Школьные · базовый/g) || []).length, versioned: t.includes('__barskovAcademyV2') }; }));
   console.log('BANK_LEVEL_OPTIONS', await page.locator('#banklevel option').allTextContents());
   await page.locator('#banklevel').selectOption({ label: 'Школьные · базовый' });
   await expect(page.locator('#banklist')).toContainText('Показано 40 из 240 задач');
