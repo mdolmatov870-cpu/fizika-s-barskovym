@@ -139,6 +139,11 @@ test('adaptive practice, learner dashboard and retry mistakes', async ({ page })
   await expect(page.locator('#adaptiveqans')).toBeVisible();
   await page.locator('#ba-tabs button[data-t="profile"]').click();
   await expect(page.locator('#ba-content')).toContainText('Личный учебный профиль');
+  const savedMistakes = await page.evaluate(() => JSON.parse(localStorage.getItem('barskov_academy_v1')).mistakes.length);
+  expect(savedMistakes).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.locator('#ba-launch')).toBeVisible();
+  await page.locator('#ba-launch').click();
   await page.locator('#ba-tabs button[data-t="errors"]').click();
   await expect(page.locator('[data-retry]').first()).toBeVisible();
   await page.locator('[data-retry]').first().click();
