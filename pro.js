@@ -28,7 +28,7 @@ async function syncCloud(preferRemote=false){
    if(Number(data.updatedAt||0)<=writeStamp){data.updatedAt=writeStamp;localStorage.setItem(KEY,JSON.stringify(data))}
   }
   cloudStatus='Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU');
- }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase)'}
+ }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase')}
  finally{
   cloudBusy=false;showCloudStatus();
   if(cloudPending&&cloudClient&&cloudUser){cloudPending=false;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),120)}
