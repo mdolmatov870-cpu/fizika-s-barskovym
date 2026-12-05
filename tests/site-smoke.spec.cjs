@@ -117,3 +117,24 @@ test('mobile layout loads both launchers', async ({ page }) => {
   await expect(page.locator('#bp-panel')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+
+test('adaptive practice, learner dashboard and retry mistakes', async ({ page }) => {
+  const errors = await openSite(page);
+  await page.locator('#ba-launch').click();
+  await page.locator('#ba-tabs button[data-t="adaptive"]').click();
+  await page.locator('#adaptive-start').click();
+  await expect(page.locator('#adaptiveqans')).toBeVisible();
+  await page.locator('#adaptiveqans').fill('0');
+  await page.locator('#adaptiveqcheck').click();
+  await expect(page.locator('#adaptive-next')).toBeVisible();
+  await page.locator('#adaptive-next').click();
+  await expect(page.locator('#adaptiveqans')).toBeVisible();
+  await page.locator('#ba-tabs button[data-t="profile"]').click();
+  await expect(page.locator('#ba-content')).toContainText('Личный учебный профиль');
+  await page.locator('#ba-tabs button[data-t="errors"]').click();
+  await expect(page.locator('[data-retry]').first()).toBeVisible();
+  await page.locator('[data-retry]').first().click();
+  await expect(page.locator('[id^="retry-area-"] input').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
