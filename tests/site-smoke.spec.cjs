@@ -252,6 +252,48 @@ test('Physics Pro: account UI and repeatable measurement uncertainty', async ({ 
 });
 
 
+test('Physics lab regression: circuit builder and virtual experiment models', async ({ page }) => {
+  const errors = await openSite(page);
+
+  // Electric circuit builder: series/parallel calculations, switch, meter readouts and part limit.
+  await page.locator('#ba-launch').click();
+  await page.locator('#ba-tabs button[data-t="lab"]').click();
+  await expect(page.locator('#circuitout')).toContainText('10.00 Ом');
+  await expect(page.locator('#circuitout')).toContainText('1.20 А');
+  await page.locator('#circuit-mode').selectOption('parallel');
+  await expect(page.locator('#circuitout')).toContainText('2.40 Ом');
+  await expect(page.locator('#circuitout')).toContainText('5.00 А');
+  await page.locator('.circuit-add[data-part="ammeter"]').click();
+  await page.locator('.circuit-add[data-part="voltmeter"]').click();
+  await expect(page.locator('#circuitout')).toContainText('Показание амперметра:');
+  await expect(page.locator('#circuitout')).toContainText('Показание вольтметра:');
+  await page.locator('#circuit-switch').click();
+  await expect(page.locator('#circuitout')).toContainText('0 А');
+  await page.locator('#circuit-switch').click();
+  await page.locator('#circuit-parts [data-remove]').first().click();
+  await expect(page.locator('#circuit-parts .circuit-part')).toHaveCount(3);
+
+  // Virtual laboratory: live pendulum model, pause control, bounds validation and lens rays.
+  await page.locator('.pro-launch').click();
+  await page.locator('.pro-tabs button[data-t="labs"]').click();
+  await page.locator('#pro-lab').selectOption('pendulum');
+  await expect(page.locator('#pro-lab-sim')).toContainText('Теория: T₀');
+  await expect(page.locator('#pro-lab-sim')).toContainText('измерено:');
+  await page.locator('#pro-sim-toggle').click();
+  await expect(page.locator('#pro-sim-toggle')).toHaveText('Продолжить');
+  await page.locator('#pro-lab-inputs input').first().fill('0');
+  await page.locator('#pro-measure').click();
+  await expect(page.locator('#pro-lab-result')).toContainText('Период');
+  await expect(page.locator('#pro-lab-inputs input').first()).toHaveValue('0.1');
+  await page.locator('#pro-lab').selectOption('lens');
+  await page.locator('#pro-lab-inputs input').nth(0).fill('10');
+  await page.locator('#pro-lab-inputs input').nth(1).fill('5');
+  await expect(page.locator('#pro-lab-sim')).toContainText('Виртуальное изображение');
+  await expect(page.locator('#pro-lab-sim svg')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+
 test('homepage metadata and accessible loading state', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/Физика с Барсковым/);
