@@ -1,35 +1,3 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b14">
-<title>Физика с Барсковым — загрузка v5.0</title>
-<style>body{font:16px Arial,sans-serif;color:#f4f6ff;background:#080b14;padding:2rem;max-width:680px;margin:auto}h1{font-size:1.35rem}p{color:#aab7cf}</style>
-</head>
-<body>
-<h1>Физика с Барсковым</h1>
-<p id="status">Загружаем новую версию сайта…</p>
-<script>
-(async()=>{
- try{
-  const names=['part-01.txt','part-02.txt','part-03.txt','part-04.txt'];
-  const chunks=await Promise.all(names.map(async n=>{
-   const r=await fetch('v5-parts/'+n,{cache:'no-store'});
-   if(!r.ok)throw new Error('Не удалось загрузить '+n);
-   return (await r.text()).trim();
-  }));
-  const bin=atob(chunks.join(''));
-  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const html=await new Response(stream).text();
-  const theme="\n/* Deep theme pass: lesson/topic tiles and white inline panels */\nbody,html{background:#080b14!important;color:#f4f6ff!important}\nbody div[class],body section[class],body article[class],body li[class],body details[class],body summary[class],body a[class]{background-color:#111a2b!important;color:#f4f6ff!important;border-color:#293b5c!important}\nbody [class*=\"topic\"],body [class*=\"lesson\"],body [class*=\"unit\"],body [class*=\"task\"],body [class*=\"card\"],body [class*=\"item\"],body [class*=\"panel\"],body [class*=\"module\"],body [class*=\"chapter\"],body [class*=\"tile\"]{background-color:#111a2b!important;color:#f4f6ff!important;border-color:#293b5c!important}\nbody [style*=\"background\"],body [style*=\"background-color\"]{color:#f4f6ff!important}\nbody [style*=\"#fff\"],body [style*=\"#FFF\"],body [style*=\"#ffffff\"],body [style*=\"#FFFFFF\"],body [style*=\"white\"],body [style*=\"rgb(255\"]{background-color:#111a2b!important;color:#f4f6ff!important;border-color:#293b5c!important}\nbody button,body .btn,body [role=\"button\"],body input[type=\"submit\"]{background:#ffd43b!important;color:#101827!important;border-color:#ffd43b!important}\nbody input,body textarea,body select{background:#111a2b!important;color:#f4f6ff!important;border-color:#405578!important}\nbody p,body span,body label,body li,body h1,body h2,body h3,body h4,body small,body strong{color:inherit}\n";
-  const themed=html.replace(/<\/head>/i, '<style id="barskov-dark-theme">'+theme+'</style></head>');
-  document.open();document.write(themed);document.close();
- }catch(e){
-  document.getElementById('status').textContent='Не удалось загрузить v5.0: '+e.message+'. Обновите страницу через минуту.';
- }
-})();
-</script>
-</body>
-</html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090d17"><title>Физика с Барсковым</title><style>body{font:16px Arial,sans-serif;color:#f5f7ff;background:#090d17;padding:2rem;max-width:680px;margin:auto}p{color:#aab7cf}</style></head>
+<body><h1>Физика с Барсковым</h1><p id="status">Загружаем сайт…</p><script>(async()=>{try{const names=['part-01.txt','part-02.txt','part-03.txt','part-04.txt'];const chunks=await Promise.all(names.map(async n=>{const r=await fetch('v5-parts/'+n,{cache:'no-store'});if(!r.ok)throw Error('Не удалось загрузить '+n);return(await r.text()).trim()}));const bin=atob(chunks.join(''));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const html=await new Response(stream).text();const inject="<style id=\"barskov-exact-dark\">:root{color-scheme:dark}html,body{background:#090d17!important;color:#f5f7ff!important;min-height:100%}body{background:#090d17!important}body>*,body main,body header,body nav,body footer,body section,body article,body .app,body #app,body #root,body .container,body .wrapper{background-color:#090d17!important;color:#f5f7ff!important}body button,body .btn,body [role=button],body input[type=submit]{background:#ffd400!important;color:#101827!important;border-color:#a88700!important}body input,body textarea,body select{background:#151e2d!important;color:#f5f7ff!important;border-color:#34445c!important}a{color:#ffd400!important}</style><script>(function(){function fix(){document.documentElement.style.setProperty('background','#090d17','important');document.body.style.setProperty('background','#090d17','important');document.body.style.setProperty('color','#f5f7ff','important');document.querySelectorAll('body *').forEach(function(el){var s=getComputedStyle(el),b=s.backgroundColor,m=b.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);if(m&&+m[1]>225&&+m[2]>225&&+m[3]>225){el.style.setProperty('background-color','#151e2d','important');el.style.setProperty('border-color','#34445c','important');}var c=s.color,q=c.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);if(q&&+q[1]<75&&+q[2]<85&&+q[3]<110&&!/^(BUTTON|INPUT|SELECT)$/.test(el.tagName)){el.style.setProperty('color','#f5f7ff','important');}});document.querySelectorAll('button,.btn,[role=button],input[type=submit]').forEach(function(el){el.style.setProperty('background','#ffd400','important');el.style.setProperty('color','#101827','important');});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();setTimeout(fix,250);setTimeout(fix,1000);})();<\\/script>";const pos=html.toLowerCase().lastIndexOf('</body>');const themed=pos>=0?html.slice(0,pos)+inject+html.slice(pos):html+inject;document.open();document.write(themed);document.close()}catch(e){document.getElementById('status').textContent='Ошибка загрузки: '+e.message}})();</script></body></html>
