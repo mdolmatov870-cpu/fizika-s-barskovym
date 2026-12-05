@@ -283,7 +283,7 @@ test('Physics lab regression: circuit builder and virtual experiment models', as
   await expect(page.locator('#pro-sim-toggle')).toHaveText('Продолжить');
   await page.locator('#pro-lab-inputs input').first().fill('0');
   await page.locator('#pro-measure').click();
-  await expect(page.locator('#pro-lab-result')).toContainText('Период');
+  await expect(page.locator('#pro-lab-result')).toContainText('период');
   await expect(page.locator('#pro-lab-inputs input').first()).toHaveValue('0.1');
   await page.locator('#pro-lab').selectOption('lens');
   await page.locator('#pro-lab-inputs input').nth(0).fill('10');
