@@ -152,3 +152,32 @@ test('extended physics laboratory models', async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+
+test('wow homepage, motion and interactive 3D physics experiments', async ({ page }) => {
+  const errors = await openSite(page);
+  await expect(page.locator('#wow-home')).toBeVisible();
+  await expect(page.locator('.wow-title')).toContainText('Открывай.');
+  const orbitAnimation = await page.locator('.wow-path').evaluate(el => getComputedStyle(el).animationName);
+  expect(orbitAnimation).toBe('wow-spin');
+
+  await page.locator('#bp-launch').click();
+  await page.locator('#bp-tabs button[data-tab="3d"]').click();
+  await expect(page.locator('#bp3-canvas')).toBeVisible();
+  await expect(page.locator('#bp3-result')).toContainText('температур');
+
+  await page.locator('#bp3-mode').selectOption('orbit');
+  await expect(page.locator('#bp3-result')).toContainText('орбите');
+  await page.locator('#bp3-radius').evaluate(el => { el.value = '6'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#bp3-radius-v')).toContainText('6.0');
+
+  await page.locator('#bp3-mode').selectOption('pendulum');
+  await expect(page.locator('#bp3-result')).toContainText('период');
+  await page.locator('#bp3-length').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#bp3-length-v')).toContainText('2.0');
+
+  await page.locator('#bp3-mode').selectOption('gas');
+  await page.locator('#bp3-temp').evaluate(el => { el.value = '600'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#bp3-readout')).toContainText('600 K');
+  expect(errors).toEqual([]);
+});
