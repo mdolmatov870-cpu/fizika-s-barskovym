@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap');
+:root{color-scheme:light;--m-bg:#f2f0e9;--m-ink:#171a1d;--m-muted:#73787a;--m-blue:#2547c7;--m-line:#d0d0c8;--m-orange:#d96b43}
+html,body{background:var(--m-bg)!important;color:var(--m-ink)!important;font-family:'DM Sans',sans-serif!important}
+body:before,body:after{display:none!important}
+h1,h2,h3,h4{font-family:'Playfair Display',serif!important;color:var(--m-ink)!important;letter-spacing:-.045em!important}
+p,li{color:#62686b!important}a{color:var(--m-blue)!important}
+button,.btn,[role=button],input[type=submit]{background:var(--m-ink)!important;color:white!important;border:1px solid var(--m-ink)!important;border-radius:2px!important;box-shadow:none!important;font-weight:700!important}
+button:hover,.btn:hover,[role=button]:hover{background:var(--m-blue)!important}
+input,select,textarea{background:#fff!important;color:var(--m-ink)!important;border:1px solid #b9bcb9!important;border-radius:2px!important}
+.card,article,[class*=card],[class*=panel],[class*=lesson],[class*=topic],[class*=task],details{background:#faf9f5!important;color:var(--m-ink)!important;border:1px solid var(--m-line)!important;border-radius:2px!important;box-shadow:0 8px 25px #20252b0b!important}
+.stat,.pro-readout,.result,.bp-result,.svgbox,.physics-diagram{background:#e8e9e5!important;border:1px solid var(--m-line)!important;border-radius:2px!important}
+#ba-shade,#bp-shade,.pro-shade{background:#14191dcc!important;backdrop-filter:blur(10px)!important}
+#ba-panel,#bp-panel,.pro-panel{background:#f2f0e9!important;color:var(--m-ink)!important;border:1px solid #9fa4a1!important;border-radius:2px!important;box-shadow:0 25px 80px #0004!important}
+.pro-head,.pro-tabs{border-color:var(--m-line)!important}
+.pro-tabs button,.pro-tabs [role=button]{background:#e6e5df!important;color:var(--m-ink)!important;border:1px solid #c5c6c0!important}
+.pro-tabs button[aria-selected=true],.pro-tabs .active{background:var(--m-blue)!important;color:white!important}
+.pro-launch,#bp-launch{background:var(--m-blue)!important;color:white!important;border-radius:2px!important;box-shadow:none!important}
+.museum-site{min-height:100vh;background:var(--m-bg);color:var(--m-ink);padding:0 clamp(18px,5vw,80px) 90px;position:relative}
+.museum-nav{max-width:1500px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid var(--m-ink)}
+.museum-brand{font:700 11px 'DM Sans';letter-spacing:.16em;text-decoration:none;color:var(--m-ink)!important}.museum-brand span{color:var(--m-blue);font:700 22px 'Playfair Display';margin-right:12px}
+.museum-nav a:last-child{font-size:10px;text-decoration:none;border-bottom:1px solid var(--m-blue);padding:7px 0}
+.museum-grid{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:100px minmax(0,1.1fr) minmax(260px,.75fr);gap:clamp(20px,4vw,65px);padding:clamp(55px,9vw,125px) 0 85px;align-items:center}
+.museum-index{align-self:stretch;border-right:1px solid var(--m-line);display:flex;flex-direction:column;justify-content:space-between;padding:8px 15px 8px 0;font:10px 'DM Sans';letter-spacing:.12em;color:var(--m-muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.museum-index b{color:var(--m-blue);font-size:14px}
+.museum-copy{min-width:0}.museum-kicker{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--m-blue);text-transform:uppercase}
+.museum-title{font:clamp(3.8rem,7.6vw,8rem)/.96 'Playfair Display',serif!important;letter-spacing:-.07em!important;margin:24px 0!important}
+.museum-title em{font-style:italic;color:var(--m-blue)}
+.museum-lead{font-size:15px;line-height:1.85;max-width:520px}
+.museum-actions{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:32px 0}.museum-btn{padding:14px 18px;background:var(--m-ink);color:white!important;text-decoration:none;font-size:11px;font-weight:800}.museum-link{font-size:11px;font-weight:700;text-decoration:none}
+.museum-object{min-height:460px;display:grid;place-items:center;position:relative;background:#e6e6df;border:1px solid var(--m-line);overflow:hidden}
+.museum-object:before{content:'FIG. 01';position:absolute;top:17px;left:18px;font:10px 'DM Sans';letter-spacing:.15em;color:var(--m-muted)}
+.museum-object:after{content:'STUDY OF MOTION';position:absolute;bottom:17px;right:18px;font:9px 'DM Sans';letter-spacing:.13em;color:var(--m-muted)}
+.museum-object svg{width:90%;max-width:390px}
+.museum-caption{position:absolute;left:18px;bottom:45px;font-size:9px;color:var(--m-muted);writing-mode:vertical-rl}
+.museum-collections{max-width:1500px;margin:auto;border-top:1px solid var(--m-ink);display:grid;grid-template-columns:repeat(3,1fr)}
+.museum-collection{padding:22px 25px 22px 0;border-right:1px solid var(--m-line)}.museum-collection+.museum-collection{padding-left:25px}.museum-collection:last-child{border:0}
+.museum-collection small{font-size:9px;letter-spacing:.14em;color:var(--m-blue)}.museum-collection h3{font-size:25px!important;margin:10px 0!important}.museum-collection p{font-size:11px;line-height:1.7;margin:0}
+.design-switch{position:fixed;z-index:999999;right:16px;bottom:16px;display:flex;gap:4px;padding:6px;background:#f8f7f1;border:1px solid #171a1d;box-shadow:0 5px 25px #0002}
+.design-switch a{font:700 10px 'DM Sans';text-decoration:none;padding:10px 11px;color:#171a1d!important}.design-switch a.active{background:#2547c7;color:white!important}
+@media(max-width:900px){.museum-grid{grid-template-columns:42px 1fr;gap:20px}.museum-object{grid-column:2;min-height:340px}.museum-collections{grid-template-columns:1fr}.museum-collection,.museum-collection+.museum-collection{padding:18px 0;border-right:0;border-bottom:1px solid var(--m-line)}}
+@media(max-width:540px){.museum-grid{padding:45px 0 50px;grid-template-columns:28px 1fr}.museum-title{font-size:clamp(3.2rem,14vw,5rem)!important}.museum-object{min-height:270px}.museum-nav a:last-child{font-size:8px}.design-switch{left:8px;right:8px;justify-content:center}.design-switch a{flex:1;text-align:center;padding:9px 3px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
