@@ -131,7 +131,7 @@ const circuitCss='.lab-head{display:flex;align-items:flex-start;justify-content:
 const cs=document.createElement('style');cs.textContent=circuitCss;document.head.append(cs);
 
 const names={lamp:'Лампочка',resistor:'Резистор',ammeter:'Амперметр',voltmeter:'Вольтметр'};
-let parts=['lamp','resistor'],closed=true;
+let parts=['lamp','resistor'],closed=true;const maxParts=5;
 const escPart=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 function renderCircuit(){
 const u=+c.querySelector('#voltage').value,r=+c.querySelector('#resistance').value,mode=c.querySelector('#circuit-mode').value;
@@ -143,7 +143,7 @@ const current=closed&&req>0?u/req:0,power=current*current*req;
 c.querySelector('#uv').textContent=u+' В';c.querySelector('#rv').textContent=r+' Ом';
 c.querySelector('#circuit-switch').textContent='Выключатель: '+(closed?'замкнут':'разомкнут');
 c.querySelector('#circuit-switch').setAttribute('aria-pressed',String(closed));
-c.querySelector('#circuit-parts').innerHTML=parts.map((p,i)=>'<span class="circuit-part">'+names[p]+' <button type="button" data-remove="'+i+'" aria-label="Убрать '+names[p]+'">×</button></span>').join('')||'<span class="muted">Добавь элементы из панели выше.</span>';
+c.querySelector('#circuit-parts').innerHTML=parts.map((p,i)=>'<span class="circuit-part">'+names[p]+' <button type="button" data-remove="'+i+'" aria-label="Убрать '+names[p]+'">×</button></span>').join('')||'<span class="muted">Добавь элементы из панели выше.</span>';c.querySelectorAll('.circuit-add').forEach(btn=>{btn.disabled=parts.length>=maxParts;btn.title=btn.disabled?'Максимум 5 элементов в схеме':''});
 let diagram='';
 if(mode==='parallel'&&loads.length){
 const gap=460/(loads.length+1),branches=loads.map((part,i)=>{
@@ -153,22 +153,21 @@ return '<path d="M'+bx+' 55 V100 M'+bx+' 150 V220" stroke="#f4c84a" stroke-width
 diagram='<path d="M75 55 H685 V220 H75 V55" fill="none" stroke="#f4c84a" stroke-width="5"/><path d="M75 90 V185 M58 108 H92 M63 132 H87" stroke="#f4c84a" stroke-width="4"/>'+branches+'<text x="75" y="35" fill="currentColor" font-size="13" font-weight="bold">ИСТОЧНИК '+u+' В</text><text x="380" y="250" text-anchor="middle" fill="currentColor" font-size="13">Параллельные ветви · напряжение на каждой одинаковое</text>';
 }else{
 const wires='<path d="M75 70 H150 M610 70 H685 V220 H75 V70" fill="none" stroke="#f4c84a" stroke-width="5" stroke-linecap="round"/>';
-let symbols='',x=170;
-parts.forEach((part)=>{
+let symbols='';
+parts.forEach((part,i)=>{const x=170+(i+.5)*(430/Math.max(1,parts.length));
  if(part==='lamp')symbols+='<g><circle cx="'+x+'" cy="70" r="25" fill="#fff3b0" stroke="#17263d" stroke-width="4"/><path d="M'+(x-12)+' 58 l24 24 m0 -24 l-24 24" stroke="#17263d" stroke-width="4"/><text x="'+x+'" y="115" text-anchor="middle" fill="currentColor" font-size="13">Лампа</text></g>';
  if(part==='resistor')symbols+='<g><path d="M'+(x-34)+' 70 l9 -15 12 30 12 -30 12 30 12 -15" fill="none" stroke="#3e70e8" stroke-width="5"/><text x="'+x+'" y="115" text-anchor="middle" fill="currentColor" font-size="13">R='+r+' Ом</text></g>';
  if(part==='ammeter')symbols+='<g><circle cx="'+x+'" cy="70" r="22" fill="#d9f3ff" stroke="#17263d" stroke-width="4"/><text x="'+x+'" y="77" text-anchor="middle" fill="#17263d" font-size="19" font-weight="bold">A</text><text x="'+x+'" y="115" text-anchor="middle" fill="currentColor" font-size="12">Амперметр</text></g>';
  if(part==='voltmeter')symbols+='<g><path d="M'+x+' 70 V145" stroke="#3e70e8" stroke-width="3" stroke-dasharray="5 5"/><circle cx="'+x+'" cy="170" r="20" fill="#e7e2ff" stroke="#17263d" stroke-width="4"/><text x="'+x+'" y="176" text-anchor="middle" fill="#17263d" font-size="17" font-weight="bold">V</text></g>';
- x+=Math.max(82,Math.min(110,430/Math.max(1,parts.length)));
 });
 const switchColor=closed?'#39a96b':'#e45a4f';
 diagram='<text x="75" y="35" fill="currentColor" font-size="14" font-weight="bold">ИСТОЧНИК '+u+' В</text><path d="M75 70 v45 m-12 -12 h24 m-12 12 v15 m-20 -7 h40" stroke="#f4c84a" stroke-width="5"/><path d="M75 220 V190" stroke="#f4c84a" stroke-width="5"/><circle cx="75" cy="70" r="7" fill="#f4c84a"/><circle cx="75" cy="220" r="7" fill="#f4c84a"/>'+wires+symbols+'<g><rect x="625" y="48" width="100" height="42" rx="9" fill="'+switchColor+'" stroke="#17263d" stroke-width="3"/><text x="675" y="74" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">'+(closed?'ЗАМКНУТО':'РАЗОМКНУТО')+'</text></g><text x="380" y="250" text-anchor="middle" fill="currentColor" font-size="13">'+(closed&&req?'Ток течёт по замкнутому контуру':'Тока нет: проверь выключатель и элементы')+'</text>';
 }
 c.querySelector('#circuit-diagram').innerHTML=diagram;
 const modeText=mode==='series'?'последовательное':'параллельное';
-c.querySelector('#circuitout').innerHTML=loads.length?(closed?'Эквивалентное сопротивление: <b>'+req.toFixed(2)+' Ом</b><br>Сила тока: <b>'+current.toFixed(2)+' А</b><br>Мощность цепи: <b>'+power.toFixed(2)+' Вт</b><br>Тип соединения: '+modeText+'. Закон Ома: I = U/R.':'<b>Цепь разомкнута.</b> Сила тока равна 0 А. Замкни выключатель, чтобы запустить ток.'):'<b>Цепь не собрана.</b> Добавь лампочку или резистор, чтобы появился потребитель.';
+const meters=(parts.includes('ammeter')?'<br>Показание амперметра: <b>'+(current).toFixed(2)+' А</b>':'')+(parts.includes('voltmeter')?'<br>Показание вольтметра: <b>'+((closed&&req>0)?u:0).toFixed(2)+' В</b>':'');c.querySelector('#circuitout').innerHTML=loads.length?(closed?'Эквивалентное сопротивление: <b>'+req.toFixed(2)+' Ом</b><br>Сила тока: <b>'+current.toFixed(2)+' А</b><br>Мощность цепи: <b>'+power.toFixed(2)+' Вт</b><br>Тип соединения: '+modeText+'. Закон Ома: I = U/R.': '<b>Цепь разомкнута.</b> Сила тока равна 0 А. Замкни выключатель, чтобы запустить ток.')+meters:'<b>Цепь не собрана.</b> Добавь лампочку или резистор, чтобы появился потребитель.';
 }
-c.querySelectorAll('.circuit-add').forEach(btn=>btn.onclick=()=>{parts.push(btn.dataset.part);renderCircuit()});
+c.querySelectorAll('.circuit-add').forEach(btn=>btn.onclick=()=>{if(parts.length>=maxParts)return;parts.push(btn.dataset.part);renderCircuit()});
 c.querySelector('#circuit-parts').onclick=e=>{const b=e.target.closest('[data-remove]');if(!b)return;parts.splice(+b.dataset.remove,1);renderCircuit()};
 c.querySelector('#circuit-switch').onclick=()=>{closed=!closed;renderCircuit()};
 c.querySelector('#circuit-mode').onchange=renderCircuit;
