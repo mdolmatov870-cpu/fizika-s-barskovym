@@ -1,5 +1,3 @@
-
-.pro-lab-sim{border:1px solid var(--pro-line,#d5dbea);border-radius:14px;padding:12px;margin:12px 0;background:var(--pro-soft,#f5f7fb)}.pro-lab-sim svg{display:block;width:100%;max-height:230px}.pro-sim-head,.pro-sim-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.pro-sim-head span{font-size:12px;font-weight:800}.pro-sim-actions{margin-top:8px}.pro-pendulum-arm{animation-name:proPendulumSwing;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.pro-lab-sim button{cursor:pointer}@keyframes proPendulumSwing{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@media(prefers-reduced-motion:reduce){.pro-pendulum-arm{animation:none!important}}
 (()=>{'use strict';
 if(window.__barskovPro)return;window.__barskovPro=true;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,6 +154,8 @@ function initAccount(){
 }
 function download(name,content,type){const u=URL.createObjectURL(new Blob([content],{type:type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function initLabs(){
+const labStyle=document.createElement('style');labStyle.textContent=".pro-lab-sim{border:1px solid var(--pro-line,#d5dbea);border-radius:14px;padding:12px;margin:12px 0;background:var(--pro-soft,#f5f7fb)}.pro-lab-sim svg{display:block;width:100%;max-height:230px}.pro-sim-head,.pro-sim-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.pro-sim-head span{font-size:12px;font-weight:800}.pro-sim-actions{margin-top:8px}.pro-pendulum-arm{animation-name:proPendulumSwing;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.pro-lab-sim button{cursor:pointer}@keyframes proPendulumSwing{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@media(prefers-reduced-motion:reduce){.pro-pendulum-arm{animation:none!important}}";document.head.append(labStyle);
+
 const specs={ohm:[['Напряжение U, В',12,1,24,.05],['Сопротивление R, Ом',6,1,100,.1]],density:[['Масса m, кг',2,.1,20,.001],['Объём V, л',1,.1,20,.01]],pressure:[['Плотность ρ, кг/м³',1000,100,15000,5],['Глубина h, м',2,.1,20,.005]],heat:[['Масса воды m, кг',1,.1,10,.001],['Изменение температуры ΔT, °C',30,1,100,.2]],lens:[['Фокусное расстояние f, см',10,2,50,.1],['Расстояние до предмета a, см',30,2,150,.2]],pendulum:[['Длина l, м',1,.1,5,.002],['Время 10 колебаний, с',20,2,60,.2]]};
 let measurements=[];
 function sample(v,res){return v+(Math.random()-.5)*res}
