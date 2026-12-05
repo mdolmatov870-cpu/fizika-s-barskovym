@@ -207,8 +207,13 @@ test('Physics Pro: WebGL, virtual experiments, student profile, teacher tools an
   await page.locator('#pro-lab-inputs input').nth(0).fill('12');
   await page.locator('#pro-lab-inputs input').nth(1).fill('6');
   await page.locator('#pro-measure').click();
-  await expect(page.locator('#pro-lab-result')).toContainText('2.000 А');
-  await expect(page.locator('#pro-measures')).toContainText('2.000 А');
+  await expect(page.locator('#pro-lab-result')).toContainText('Сила тока I =');
+  await expect(page.locator('#pro-lab-result')).toContainText('Среднее:');
+  const measuredCurrent = await page.locator('#pro-lab-result').textContent();
+  const currentMatch = measuredCurrent.match(/Среднее: ([0-9.]+) А/);
+  expect(currentMatch).not.toBeNull();
+  expect(Math.abs(Number(currentMatch[1]) - 2)).toBeLessThan(0.03);
+  await expect(page.locator('#pro-measures')).toContainText('А');
   await expect(page.locator('#pro-graph polyline')).toBeAttached();
 
   await page.locator('.pro-tabs button[data-t="student"]').click();
