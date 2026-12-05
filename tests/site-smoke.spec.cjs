@@ -193,3 +193,45 @@ test('wow homepage, motion and interactive 3D physics experiments', async ({ pag
   await expect(page.locator('#bp3-readout')).toContainText('600 K');
   expect(errors).toEqual([]);
 });
+
+
+test('Physics Pro: WebGL, virtual experiments, student profile, teacher tools and bank audit', async ({ page }) => {
+  const errors = await openSite(page);
+  await expect(page.locator('.pro-launch')).toBeVisible();
+  await page.locator('.pro-launch').click();
+  const tabs = ['3d', 'labs', 'student', 'teacher', 'audit'];
+  for (const tab of tabs) await expect(page.locator('.pro-tabs button[data-t="' + tab + '"]')).toBeVisible();
+
+  await page.locator('.pro-tabs button[data-t="labs"]').click();
+  await page.locator('#pro-lab').selectOption('ohm');
+  await page.locator('#pro-lab-inputs input').nth(0).fill('12');
+  await page.locator('#pro-lab-inputs input').nth(1).fill('6');
+  await page.locator('#pro-measure').click();
+  await expect(page.locator('#pro-lab-result')).toContainText('2.000 А');
+  await expect(page.locator('#pro-measures')).toContainText('2.000 А');
+  await expect(page.locator('#pro-graph polyline')).toBeAttached();
+
+  await page.locator('.pro-tabs button[data-t="student"]').click();
+  await page.locator('#pro-name').fill('Тестовый ученик');
+  await page.locator('#pro-grade').selectOption('9');
+  await page.locator('#pro-save-student').click();
+  await expect(page.locator('#pro-name')).toHaveValue('Тестовый ученик');
+
+  await page.locator('.pro-tabs button[data-t="teacher"]').click();
+  await page.locator('#pro-class').fill('9А');
+  await page.locator('#pro-pupil').fill('Ученик 1');
+  await page.locator('#pro-add-pupil').click();
+  await expect(page.locator('#pro-roster')).toContainText('Ученик 1');
+  await page.locator('#pro-assignment-text').fill('Решить задачи по механике');
+  await page.locator('#pro-create-assignment').click();
+  await expect(page.locator('#pro-assignment-list')).toContainText('Решить задачи по механике');
+
+  await page.locator('.pro-tabs button[data-t="audit"]').click();
+  await expect(page.locator('#pro-content')).toContainText('Проверка банка задач');
+  await expect(page.locator('#pro-content')).toContainText('240');
+
+  await page.locator('.pro-tabs button[data-t="3d"]').click();
+  await expect(page.locator('#pro-stage')).toBeVisible();
+  await expect(page.locator('#pro-3d-info')).not.toBeEmpty({ timeout: 15000 });
+  expect(errors).toEqual([]);
+});
