@@ -3,27 +3,36 @@ if(window.__barskovPro)return;window.__barskovPro=true;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='barskov_pro_v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
 let data=Object.assign({student:{name:'',grade:'8',goal:'Олимпиада'},classes:[],experiments:[],assignments:[],completed:[]},load());
-let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudTimer=0,cloudChannel=null;
+let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudPending=false,cloudTimer=0,cloudChannel=null,authSubscription=null;
 function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1')}}
 function applySnapshot(x){if(!x)return;if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);localStorage.setItem(KEY,JSON.stringify(data))}
 function save(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));if(cloudClient&&cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}}
 function showCloudStatus(){const el=$('#pro-cloud-status');if(el)el.textContent=cloudStatus}
 async function syncCloud(preferRemote=false){
- if(!cloudClient||!cloudUser||cloudBusy)return;
+ if(!cloudClient||!cloudUser)return;
+ if(cloudBusy){cloudPending=true;return}
  cloudBusy=true;cloudStatus='Синхронизация…';showCloudStatus();
  try{
-  const {data:row,error}=await cloudClient.from('user_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
+  const uid=cloudUser.id;
+  const {data:row,error}=await cloudClient.from('user_data').select('payload,updated_at').eq('user_id',uid).maybeSingle();
   if(error)throw error;
+  if(!cloudUser||cloudUser.id!==uid)return;
   const localStamp=Number(data.updatedAt||0),remoteStamp=row?Date.parse(row.updated_at)||0:0;
-  if(row&&(preferRemote||remoteStamp>localStamp)){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
+  if(row&&preferRemote&&localStamp===0){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
+  else if(row&&remoteStamp>localStamp&&!cloudPending){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
   else{
-   data.updatedAt=Math.max(Date.now(),localStamp+1);
-   const {error:writeError}=await cloudClient.from('user_data').upsert({user_id:cloudUser.id,payload:snapshot(),updated_at:new Date(data.updatedAt).toISOString()},{onConflict:'user_id'});
+   const writeStamp=Math.max(Date.now(),localStamp+1);
+   const payload=snapshot();
+   const {error:writeError}=await cloudClient.from('user_data').upsert({user_id:uid,payload,updated_at:new Date(writeStamp).toISOString()},{onConflict:'user_id'});
    if(writeError)throw writeError;
+   if(Number(data.updatedAt||0)<=writeStamp){data.updatedAt=writeStamp;localStorage.setItem(KEY,JSON.stringify(data))}
   }
   cloudStatus='Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU');
- }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase')}
- finally{cloudBusy=false;showCloudStatus()}
+ }catch(e){cloudStatus='Ошибка облака: '+(e.message||'проверь настройки Supabase)'}
+ finally{
+  cloudBusy=false;showCloudStatus();
+  if(cloudPending&&cloudClient&&cloudUser){cloudPending=false;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),120)}
+ }
 }
 async function initCloud(){
  const cfg=window.BARSKOV_SUPABASE||{};
@@ -35,20 +44,24 @@ async function initCloud(){
   cloudUser=sessionData.session?.user||null;
   cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Supabase подключён · войди или зарегистрируйся';
   if(cloudUser){await syncCloud(false);watchCloud()}
-  cloudClient.auth.onAuthStateChange((event,session)=>{
+  if(authSubscription)authSubscription.unsubscribe();
+  const authResult=cloudClient.auth.onAuthStateChange((event,session)=>{
    cloudUser=session?.user||null;
    cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Вы не вошли';
    if(cloudUser){setTimeout(()=>{syncCloud(false);watchCloud()},0)}else if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
    showCloudStatus();
   });
+  authSubscription=authResult.data.subscription;
  }catch(e){cloudStatus='Не удалось подключить Supabase: '+(e.message||e);console.error(e)}
 }
 function watchCloud(){
  if(!cloudClient||!cloudUser)return;
  if(cloudChannel)cloudClient.removeChannel(cloudChannel);
- cloudChannel=cloudClient.channel('user-data-'+cloudUser.id) .on('postgres_changes',{event:'*',schema:'public',table:'user_data',filter:'user_id=eq.'+cloudUser.id},payload=>{
+ const watchedUser=cloudUser.id;
+ cloudChannel=cloudClient.channel('user-data-'+watchedUser).on('postgres_changes',{event:'*',schema:'public',table:'user_data',filter:'user_id=eq.'+watchedUser},payload=>{
+  if(!cloudUser||cloudUser.id!==watchedUser||!payload.new)return;
   const stamp=Date.parse(payload.new.updated_at)||0;
-  if(stamp>Number(data.updatedAt||0)){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
+  if(stamp>Number(data.updatedAt||0)&&!cloudBusy){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student'||tab==='teacher')draw()}
  }).subscribe();
 }
 
@@ -92,9 +105,10 @@ if(tab==='teacher')initTeacher();
 }
 function initAccount(){
  const email=()=>$('#pro-auth-email').value.trim(),password=()=>$('#pro-auth-password').value,status=$('#pro-cloud-status');
- $('#pro-signup').onclick=async()=>{if(!cloudClient){status.textContent=cloudStatus;return}const e=email(),p=password();if(!e||p.length<8){status.textContent='Укажи email и пароль не короче 8 символов';return}const {data:result,error}=await cloudClient.auth.signUp({email:e,password:p,options:{emailRedirectTo:location.origin+location.pathname}});status.textContent=error?error.message:(result.session?'Аккаунт создан, вход выполнен':'Аккаунт создан. Подтверди email по ссылке из письма.')};
- $('#pro-signin').onclick=async()=>{if(!cloudClient){status.textContent=cloudStatus;return}const {error}=await cloudClient.auth.signInWithPassword({email:email(),password:password()});status.textContent=error?error.message:'Вход выполнен'};
- $('#pro-signout').onclick=async()=>{if(!cloudClient)return;const {error}=await cloudClient.auth.signOut();status.textContent=error?error.message:'Вы вышли из аккаунта'};
+ const run=async action=>{if(!cloudClient){status.textContent=cloudStatus;return}status.textContent='Выполняется…';try{await action()}catch(e){status.textContent='Ошибка: '+(e.message||'не удалось выполнить запрос')}};
+ $('#pro-signup').onclick=()=>run(async()=>{const e=email(),p=password();if(!e||!/^\S+@\S+\.\S+$/.test(e)||p.length<8){status.textContent='Укажи корректный email и пароль не короче 8 символов';return}const {data:result,error}=await cloudClient.auth.signUp({email:e,password:p,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;status.textContent=result.session?'Аккаунт создан, вход выполнен':'Аккаунт создан. Подтверди email по ссылке из письма.'});
+ $('#pro-signin').onclick=()=>run(async()=>{const e=email(),p=password();if(!e||!p){status.textContent='Введи email и пароль';return}const {error}=await cloudClient.auth.signInWithPassword({email:e,password:p});if(error)throw error;status.textContent='Вход выполнен'});
+ $('#pro-signout').onclick=()=>run(async()=>{const {error}=await cloudClient.auth.signOut();if(error)throw error;status.textContent='Вы вышли из аккаунта'});
  $('#pro-sync').onclick=()=>syncCloud(false);
  showCloudStatus();
 }
