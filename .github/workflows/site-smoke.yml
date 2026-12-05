@@ -17,7 +17,7 @@ jobs:
         run: |
           node --check academy.js
           node --check extras.js
-          node -e 'const fs=require("fs");const s=fs.readFileSync("index.html","utf8");const m=s.match(/<script>([\\s\\S]*?)<\\/script>/);if(!m)throw Error("loader script not found");new Function(m[1]);'
+          node -e 'const fs=require("fs");const s=fs.readFileSync("index.html","utf8");const a=s.indexOf("<script>")+8;const b=s.indexOf("</script>",a);if(a<8||b<0)throw Error("loader script not found");new Function(s.slice(a,b));'
       - name: Install Playwright
         run: npm install --no-save @playwright/test
       - name: Install Chromium
