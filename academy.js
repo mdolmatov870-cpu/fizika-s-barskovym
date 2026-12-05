@@ -38,9 +38,9 @@ body h1,body h2,body h3{animation:rise-in .65s both}
 body .card,body article,body .lesson-card,body .topic-card,body .task-card{animation:rise-in .55s both}
 .physics-diagram svg path{stroke-dasharray:500;animation:draw-line 1.4s ease-out both}
 @media(max-width:680px){body{font-size:15px!important}h1{font-size:2.7rem!important}button{max-width:100%}}
-#ba-launch{position:fixed;right:24px;bottom:24px;z-index:99989;background:var(--blue)!important;color:#fff!important;border:2px solid var(--ink)!important;border-radius:4px!important;padding:16px 22px!important;font-weight:900!important;box-shadow:5px 5px 0 var(--orange)!important;letter-spacing:-.02em}
+#ba-launch{position:fixed;right:24px;bottom:94px;z-index:100001;background:var(--blue)!important;color:#fff!important;border:2px solid var(--ink)!important;border-radius:4px!important;padding:16px 22px!important;font-weight:900!important;box-shadow:5px 5px 0 var(--orange)!important;letter-spacing:-.02em}
 #ba-launch:hover{transform:translate(-3px,-3px)!important;box-shadow:9px 9px 0 var(--orange)!important}
-#ba-shade{display:none;position:fixed;inset:0;z-index:99992;background:rgba(13,25,48,.72);backdrop-filter:blur(9px);padding:clamp(8px,2vw,24px);align-items:center;justify-content:center}
+#ba-shade{display:none;position:fixed;inset:0;z-index:100100;background:rgba(13,25,48,.72);backdrop-filter:blur(9px);padding:clamp(8px,2vw,24px);align-items:center;justify-content:center}
 #ba-shade.open{display:flex;animation:rise-in .28s both}
 #ba-panel{width:min(1180px,100%);max-height:94vh;overflow:auto;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:5px;padding:clamp(14px,2.4vw,30px);font:15px/1.6 Manrope,Inter,system-ui,sans-serif;box-shadow:14px 14px 0 var(--orange)}
 #ba-panel *{box-sizing:border-box}
@@ -80,7 +80,7 @@ body .card,body article,body .lesson-card,body .topic-card,body .task-card{anima
 .physics-diagram svg text{fill:#17263d!important}
 .diagram-caption{font-size:11px;color:#667184;text-align:right;padding:4px}
 .physics-diagram text{user-select:none}
-@media(max-width:600px){#ba-panel{padding:13px;border-radius:4px}#ba-launch{right:13px;bottom:14px;padding:13px 17px!important}#ba-head{align-items:flex-start}#ba-tabs{gap:6px}#ba-tabs button{font-size:12px!important;padding:8px 10px}}
+#media(max-width:600px){#ba-panel{padding:13px;border-radius:4px}#ba-launch{right:13px;bottom:88px;padding:13px 17px!important}#ba-head{align-items:flex-start}#ba-tabs{gap:6px}#ba-tabs button{font-size:12px!important;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 `;
 
