@@ -162,10 +162,10 @@ test('extended physics laboratory models', async ({ page }) => {
 
 test('homepage, motion and interactive 3D physics experiments', async ({ page }) => {
   const errors = await openSite(page);
-  await expect(page.locator('.hero-visual')).toBeVisible();
-  await expect(page.locator('.hero-copy-new h1')).toContainText('Мир полон');
-  const orbitAnimation = await page.locator('.orbit-art').evaluate(el => getComputedStyle(el).animationName);
-  expect(orbitAnimation).toBe('orbit-float');
+  await expect(page.locator('.instrument')).toBeVisible();
+  await expect(page.locator('.feature-copy h1')).toContainText('Физика');
+  const swingAnimation = await page.locator('.suspension').evaluate(el => getComputedStyle(el).animationName);
+  expect(swingAnimation).toBe('pendulum-swing');
 
   await page.locator('#bp-launch').click();
   await page.locator('#bp-tabs button[data-tab="3d"]').click();

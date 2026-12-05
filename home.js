@@ -14,6 +14,29 @@
     document.querySelector('#ba-tabs button[data-t="lab"]')?.click();
   });
 
+  const slider = document.getElementById('string-length');
+  const instrument = document.querySelector('.instrument');
+  const toggle = document.getElementById('swing-toggle');
+  const format = number => number.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const updateModel = () => {
+    const length = slider.valueAsNumber;
+    const period = 2 * Math.PI * Math.sqrt(length / 9.81);
+    instrument.style.setProperty('--period', period + 's');
+    instrument.style.setProperty('--string', (length / 1.5 * 78) + '%');
+    document.getElementById('period-label').textContent = format(period) + ' с';
+    document.getElementById('length-label').textContent = format(length) + ' м';
+    slider.setAttribute('aria-valuetext', format(length) + ' м');
+  };
+  const setPaused = paused => {
+    instrument.classList.toggle('paused', paused);
+    toggle.textContent = paused ? 'Запустить' : 'Пауза';
+    toggle.setAttribute('aria-label', paused ? 'Запустить маятник' : 'Приостановить маятник');
+  };
+  slider.addEventListener('input', updateModel);
+  toggle.onclick = () => setPaused(!instrument.classList.contains('paused'));
+  setPaused(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  updateModel();
+
   // The legacy local-only password form predates the real cloud account.
   const account = document.getElementById('authOpen');
   if (account) {

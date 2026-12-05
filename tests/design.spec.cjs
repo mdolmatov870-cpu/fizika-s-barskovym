@@ -9,7 +9,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.locator('#academy-entry #ba-launch')).toBeVisible();
     await expect(page.locator('#extras-entry #bp-launch')).toBeVisible();
     await expect(page.locator('#pro-entry .pro-launch')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Мир полон вопросов/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Физика в движении/ })).toBeVisible();
+    const length = page.locator('#string-length');
+    await length.focus();
+    await length.press('Home');
+    await expect(page.locator('#period-label')).toHaveText('1,00 с');
+    await length.press('End');
+    await expect(page.locator('#period-label')).toHaveText('2,46 с');
     expect(await page.locator('[data-view="teacher"]').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/home-${viewport.width}.png`, fullPage: true });
