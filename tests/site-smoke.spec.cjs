@@ -162,10 +162,10 @@ test('extended physics laboratory models', async ({ page }) => {
 
 test('wow homepage, motion and interactive 3D physics experiments', async ({ page }) => {
   const errors = await openSite(page);
-  await expect(page.locator('#wow-home')).toBeVisible();
-  await expect(page.locator('.wow-title')).toContainText('Открывай.');
-  const orbitAnimation = await page.locator('.wow-path').evaluate(el => getComputedStyle(el).animationName);
-  expect(orbitAnimation).toBe('wow-spin');
+  await expect(page.locator('.comic-stage')).toBeVisible();
+  await expect(page.locator('.hero h1')).toContainText('БА-БАХ!');
+  const orbitAnimation = await page.locator('.orbit-svg .orbit-spin').first().evaluate(el => getComputedStyle(el).animationName);
+  expect(orbitAnimation).toBe('orbit');
 
   await page.locator('#bp-launch').click();
   await page.locator('#bp-tabs button[data-tab="3d"]').click();
