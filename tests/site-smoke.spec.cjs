@@ -37,6 +37,12 @@ test('academy: all tabs, diagrams, filters, simulations, lab, test and exam', as
   await expect(page.locator('#banklist')).toContainText('Показано 40 из 240 задач');
   await page.locator('#banklist details summary').first().click();
   await expect(page.locator('#banklist .physics-diagram svg').first()).toBeVisible();
+  await page.locator('#banklevel').selectOption({ label: 'III · сложный' });
+  await page.locator('#banktopic').selectOption({ label: 'Электричество' });
+  const lampTask = page.locator('#banklist details').filter({ hasText: 'Электрическая лампа мощностью 60 Вт' });
+  await lampTask.locator('summary').click();
+  await expect(lampTask).toContainText('15 Вт');
+  await expect(lampTask).toContainText('Сопротивление лампы считаем постоянным');
 
   await page.locator('#ba-tabs button[data-t="sim"]').click();
   await page.locator('#v0').evaluate(el => { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); });
