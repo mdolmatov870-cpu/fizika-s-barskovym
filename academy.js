@@ -80,7 +80,7 @@ body .card,body article,body .lesson-card,body .topic-card,body .task-card{anima
 .physics-diagram svg text{fill:#17263d!important}
 .diagram-caption{font-size:11px;color:#667184;text-align:right;padding:4px}
 .physics-diagram text{user-select:none}
-#media(max-width:600px){#ba-panel{padding:13px;border-radius:4px}#ba-launch{right:13px;bottom:88px;padding:13px 17px!important}#ba-head{align-items:flex-start}#ba-tabs{gap:6px}#ba-tabs button{font-size:12px!important;padding:8px 10px}}
+@media(max-width:600px){#ba-panel{padding:13px;border-radius:4px}#ba-launch{right:13px;bottom:88px;padding:13px 17px!important}#ba-head{align-items:flex-start}#ba-tabs{gap:6px}#ba-tabs button{font-size:12px!important;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 `;
 
