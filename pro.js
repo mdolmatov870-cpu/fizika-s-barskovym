@@ -80,6 +80,7 @@ const stop3d=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(resizeObs)resizeObs.
 function open(){shade.classList.add('open');draw()}
 function close(){stop3d();shade.classList.remove('open')}
 launch.onclick=open;shade.querySelector('.pro-close').onclick=close;shade.addEventListener('click',e=>{if(e.target===shade)close()});
+window.__barskovProSync=()=>{if(cloudClient&&cloudUser){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}};
 initCloud();
 function draw(){stop3d();const nav=shade.querySelector('.pro-tabs');nav.innerHTML=tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'active':'')+'">'+t[1]+'</button>').join('');nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});const c=$('#pro-content');c.innerHTML=render();wire()}
 function render(){
