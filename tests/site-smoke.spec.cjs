@@ -83,7 +83,7 @@ test('extras: all tabs and interactive controls', async ({ page }) => {
   await expect(page.locator('#dailyq-val')).toBeVisible();
   await page.locator('#dailyq-val').fill('0');
   await page.locator('#dailyq-check').click();
-  await expect(page.locator('#dailyq-out')).toContainText('решение', { ignoreCase: true }).catch(() => {});
+  await expect(page.locator('#dailyq-out')).toContainText('Разберём решение');
 
   await page.locator('#bp-tabs button[data-tab="teacher"]').click();
   await page.locator('#teacher-class').fill('8А');
