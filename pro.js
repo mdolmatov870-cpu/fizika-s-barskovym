@@ -42,6 +42,7 @@ async function initCloud(){
   if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=resolve;sc.onerror=()=>reject(new Error('Не загрузился Supabase SDK'));document.head.append(sc)});
   cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
+  if(sessionData.session){const refreshed=await cloudClient.auth.refreshSession();if(!refreshed.error&&refreshed.data.session)sessionData.session=refreshed.data.session}
   cloudUser=sessionData.session?.user||null;
   cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Supabase подключён · войди или зарегистрируйся';
   if(cloudUser){await syncCloud(false);watchCloud()}
