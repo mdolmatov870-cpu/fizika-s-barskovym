@@ -20,7 +20,11 @@ p{font-size:clamp(1rem,2vw,1.25rem);max-width:570px;color:#5a6576;margin:30px 0}
 @media(max-width:600px){body{padding:22px}h1{font-size:clamp(3rem,16vw,5rem)}body:after{width:70vw;height:70vw;right:-30vw;top:-20vw}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head>
-<body><main><div class="eyebrow">Физика · 7—9 классы · Учись исследовать</div><h1>Мир работает.<br><span>Проверь сам.</span></h1><p>Эксперименты, симуляции и задачи, которые превращают формулы в настоящее понимание.</p><div id="status">Подключаем лабораторию…</div><div class="mark" aria-hidden="true">F=ma</div></main>
+<body><section id="wow-home" aria-label="Главная страница">
+<nav class="wow-nav"><div class="wow-brand"><span class="wow-brand-mark">Φ</span><span>ФИЗИКА<br>С БАРСКОВЫМ</span></div><div class="wow-nav-links"><a href="#ba-launch" onclick="document.getElementById('ba-launch')?.click();return false">Академия</a><a href="#bp-launch" onclick="document.getElementById('bp-launch')?.click();return false">Лаборатория ↗</a></div></nav>
+<div class="wow-grid"><div><div class="wow-kicker">Наука начинается с вопроса</div><h1 class="wow-title">Не зубри.<span>Открывай.</span></h1><p class="wow-copy">Физика — это не набор скучных формул. Это движение планет, энергия света и эксперименты, которые можно провести самому. Исследуй мир на интерактивной площадке для 7–9 классов.</p><div class="wow-actions"><a class="wow-btn" href="#ba-launch" onclick="document.getElementById('ba-launch')?.click();return false">Войти в академию <span>↗</span></a><a class="wow-btn secondary" href="#bp-launch" onclick="document.getElementById('bp-launch')?.click();setTimeout(()=>document.querySelector('#bp-tabs [data-tab=3d]')?.click(),120);return false">Запустить 3D-эксперимент <span>✳</span></a></div><div class="wow-facts"><div class="wow-fact"><strong>7–9</strong><span>классы</span></div><div class="wow-fact"><strong>240+</strong><span>задач и вызовов</span></div><div class="wow-fact"><strong>3D</strong><span>живые модели</span></div></div></div>
+<div class="wow-art"><div class="wow-orbit"><svg viewBox="0 0 500 500" role="img" aria-label="Анимированная модель атома"><circle class="wow-ring" cx="250" cy="250" r="205"/><ellipse class="wow-ring" cx="250" cy="250" rx="205" ry="76" transform="rotate(58 250 250)"/><ellipse class="wow-ring" cx="250" cy="250" rx="205" ry="76" transform="rotate(-58 250 250)"/><circle class="wow-core" cx="250" cy="250" r="58"/><g class="wow-path"><circle class="wow-electron" cx="250" cy="45" r="15"/><circle cx="250" cy="45" r="25" fill="#ff6b35" opacity=".13"/></g><g fill="#1749d1" opacity=".22"><circle cx="92" cy="110" r="5"/><circle cx="408" cy="370" r="7"/><circle cx="105" cy="390" r="3"/></g></svg></div><div class="wow-float-card one">E = mc²<br><span style="color:#1749d1">ЭНЕРГИЯ В ДЕЙСТВИИ</span></div><div class="wow-float-card two">F = ma<br><span style="color:#1749d1">СИЛА · ДВИЖЕНИЕ</span></div><div class="wow-caption">Исследуй. Проверяй. Понимай.</div></div></div>
+<div class="wow-bottom"><span>Физика с Барсковым · интерактивная академия</span><span><b>Think</b> like a scientist</span></div></section><main><div class="eyebrow">Физика · 7—9 классы · Учись исследовать</div><h1>Мир работает.<br><span>Проверь сам.</span></h1><p>Эксперименты, симуляции и задачи, которые превращают формулы в настоящее понимание.</p><div id="status">Подключаем лабораторию…</div><div class="mark" aria-hidden="true">F=ma</div></main>
 <script>
 (async()=>{const status=document.getElementById('status');const names=['part-01.txt','part-02.txt','part-03.txt','part-04.txt'];try{
 const load=async(n,i)=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{status.textContent='Загружаем учебные материалы · '+(i+1)+'/4';const url=new URL('v5-parts/'+n,document.baseURI);const r=await fetch(url.href,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error(n+': HTTP '+r.status);return(await r.text()).trim()}finally{clearTimeout(timer)}};
@@ -40,7 +44,48 @@ body h1,body h2,body h3{animation:appear .65s both}
 body .card,body article,body [class*=card],body [class*=lesson],body [class*=topic]{animation:appear .55s both}
 ::selection{background:var(--lime);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+::selection{background:var(--lime);color:var(--ink)}
+body{margin:0!important;padding:0!important;overflow-x:hidden!important;display:block!important;min-height:100vh}
+#wow-home{position:relative;isolation:isolate;min-height:min(850px,100vh);width:100%;padding:clamp(20px,5vw,68px) clamp(20px,7vw,100px) 28px;background:#f5f2e9;overflow:hidden;border-bottom:1px solid #d8d4c9}
+#wow-home:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 75% 45%,#dfe8ff 0,transparent 34%),radial-gradient(circle at 12% 90%,#ffdfcf 0,transparent 30%)}
+#wow-home:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;pointer-events:none;background-image:linear-gradient(#1749d11c 1px,transparent 1px),linear-gradient(90deg,#1749d11c 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(110deg,#000,transparent 80%)}
+.wow-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1440px;margin:0 auto 6vh}
+.wow-brand{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:950;letter-spacing:-.03em;color:#17263d}
+.wow-brand-mark{width:38px;height:38px;display:grid;place-items:center;background:#1749d1;color:#fff;font-size:19px;border-radius:50%;box-shadow:4px 4px 0 #ff6b35}
+.wow-nav-links{display:flex;gap:10px;align-items:center}
+.wow-nav-links a{font-size:12px;font-weight:850;text-decoration:none;padding:9px 13px;border:1px solid #c9c6bc;border-radius:99px;color:#17263d!important;background:#fffdf8}
+.wow-nav-links a:last-child{background:#17263d;color:#fff!important;border-color:#17263d}
+.wow-grid{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);align-items:center;gap:clamp(20px,5vw,80px);min-height:550px}
+.wow-kicker{display:flex;align-items:center;gap:10px;color:#1749d1;font-size:11px;font-weight:950;letter-spacing:.17em;text-transform:uppercase;margin-bottom:24px}
+.wow-kicker:before{content:"";height:3px;width:28px;background:#ff6b35}
+.wow-title{font-size:clamp(3.6rem,8vw,8.2rem)!important;line-height:.88!important;letter-spacing:-.09em!important;max-width:800px;margin:0!important;font-weight:950!important}
+.wow-title span{display:block;color:#1749d1}
+.wow-copy{font-size:clamp(1rem,1.6vw,1.2rem);line-height:1.7;color:#5a6576;max-width:520px;margin:28px 0 30px}
+.wow-actions{display:flex;flex-wrap:wrap;gap:12px}
+.wow-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 20px;background:#1749d1;color:#fff!important;border:1.5px solid #17263d;border-radius:4px;text-decoration:none;font-size:13px;font-weight:950;box-shadow:5px 5px 0 #ff6b35;transition:transform .2s,box-shadow .2s}
+.wow-btn:hover{transform:translate(-3px,-3px);box-shadow:8px 8px 0 #ff6b35}
+.wow-btn.secondary{background:#fffdf8;color:#17263d!important;box-shadow:5px 5px 0 #d9d5ca}
+.wow-facts{display:flex;flex-wrap:wrap;gap:24px;margin-top:38px}
+.wow-fact strong{display:block;font-size:24px;line-height:1;color:#17263d;letter-spacing:-.06em}
+.wow-fact span{font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#697487}
+.wow-art{position:relative;min-height:500px;display:grid;place-items:center;perspective:900px}
+.wow-orbit{width:min(100%,520px);aspect-ratio:1;position:relative;transform-style:preserve-3d;animation:wow-float 8s ease-in-out infinite}
+.wow-orbit svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 28px 35px #1749d11a)}
+.wow-orbit .wow-ring{fill:none;stroke:#1749d1;stroke-width:1.2;stroke-dasharray:4 9;opacity:.5}
+.wow-orbit .wow-core{fill:#1749d1;stroke:#fffdf8;stroke-width:7}
+.wow-orbit .wow-electron{fill:#ff6b35;stroke:#fffdf8;stroke-width:5}
+.wow-orbit .wow-path{transform-origin:250px 250px;animation:wow-spin 14s linear infinite}
+.wow-float-card{position:absolute;background:#fffdf8;border:1.5px solid #17263d;padding:12px 15px;box-shadow:5px 5px 0 #ff6b35;font-size:11px;font-weight:900;color:#17263d;animation:wow-float 5s ease-in-out infinite}
+.wow-float-card.one{top:12%;right:0;transform:rotate(4deg)}
+.wow-float-card.two{bottom:13%;left:0;animation-delay:-2.2s;transform:rotate(-4deg)}
+.wow-caption{position:absolute;bottom:2%;right:4%;font-size:10px;font-weight:900;letter-spacing:.14em;color:#1749d1;text-transform:uppercase}
+.wow-bottom{max-width:1440px;margin:4vh auto 0;display:flex;justify-content:space-between;gap:20px;align-items:center;border-top:1px solid #c9c6bc;padding-top:16px;color:#687387;font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+.wow-bottom b{color:#1749d1}
+@keyframes wow-spin{to{transform:rotate(360deg)}}@keyframes wow-float{0%,100%{translate:0 0;rotate:-1deg}50%{translate:0 -12px;rotate:1deg}}
+@media(max-width:850px){#wow-home{min-height:auto;padding:20px 20px 25px}.wow-nav{margin-bottom:50px}.wow-grid{grid-template-columns:1fr;gap:0;min-height:auto}.wow-title{font-size:clamp(3.4rem,14vw,6rem)!important}.wow-art{min-height:350px}.wow-orbit{width:min(88vw,390px)}.wow-float-card.one{right:2%}.wow-bottom{margin-top:20px}}
+@media(max-width:520px){.wow-nav-links a:first-child{display:none}.wow-nav{margin-bottom:42px}.wow-title{font-size:clamp(3.1rem,15vw,4.8rem)!important}.wow-copy{margin:20px 0}.wow-btn{width:100%}.wow-art{min-height:300px}.wow-fact strong{font-size:21px}.wow-bottom{font-size:8px;letter-spacing:.07em}}
+@media(prefers-reduced-motion:reduce){.wow-orbit,.wow-orbit .wow-path,.wow-float-card{animation:none!important}}
 </style>`;
-const head=page.toLowerCase().indexOf('</head>');const themed=head>=0?page.slice(0,head)+theme+page.slice(head):theme+page;const base=new URL('.',window.location.href).href;const body=themed.toLowerCase().lastIndexOf('</body>');const scripts='<script src="'+base+'extras.js?v=editorial1"></scr'+'ipt><script src="'+base+'academy.js?v=editorial1"></scr'+'ipt>';const finalPage=body>=0?themed.slice(0,body)+scripts+themed.slice(body):themed+scripts;document.open();document.write(finalPage);document.close();
+const head=page.toLowerCase().indexOf('</head>');const themed=head>=0?page.slice(0,head)+theme+page.slice(head):theme+page;const base=new URL('.',window.location.href).href;const body=themed.toLowerCase().lastIndexOf('</body>');const scripts='<script src="'+base+'extras.js?v=3dhero1"></scr'+'ipt><script src="'+base+'academy.js?v=3dhero1"></scr'+'ipt>';const finalPage=body>=0?themed.slice(0,body)+scripts+themed.slice(body):themed+scripts;document.open();document.write(finalPage);document.close();
 }catch(e){status.textContent='Не удалось загрузить сайт: '+(e.name==='AbortError'?'сервер не ответил за 15 секунд':e.message)+'. Обнови страницу позже.';status.style.color='#c43d20';}})();
 </script></body></html>
