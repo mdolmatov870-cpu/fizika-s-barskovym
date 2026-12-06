@@ -1,0 +1,91 @@
+/* Проверка только тех ответов, которые вручную привязаны к номеру, главе и странице ключа. */
+(function (root) {
+  'use strict';
+  const chapter = n => `Глава ${n} · `;
+  const verified = {
+    '1.5': [1,301,54,'°'], '1.7':[1,301,1724,'м'], '1.9':[1,301,7.62,'мм'],
+    '1.13':[1,301,30,'кг'], '1.20':[1,301,40,'сут'],
+    '1.24':[1,301,1.85,'км'], '1.26':[1,301,2.53,'км/ч'],
+    '2.1':[2,302,5,'м/с'], '2.3':[2,302,4500,'м'], '2.4':[2,302,360,'м'],
+    '2.5':[2,302,400,'м'], '2.7':[2,302,86,'см'],
+    '2.10':[2,302,0.44,'с'],
+    '6.3':[6,334,15,'Дж']
+  };
+  const verifiedText = {
+    '1.32':[1,301,['одинаково','одинаковый','одинаковые','равны','равен']],
+    '2.2':[2,302,['гусеница']]
+  };
+  const units = {
+    'м':['length',1], 'см':['length',.01], 'мм':['length',.001], 'км':['length',1000],
+    'с':['time',1], 'сек':['time',1], 'мин':['time',60], 'ч':['time',3600], 'час':['time',3600], 'сут':['time',86400],
+    'м/с':['speed',1], 'см/с':['speed',.01], 'км/ч':['speed',1/3.6], 'км/час':['speed',1/3.6],
+    'кг':['mass',1], 'г':['mass',.001], 'т':['mass',1000],
+    'па':['pressure',1], 'кпа':['pressure',1000], 'мпа':['pressure',1000000],
+    'дж':['energy',1], 'кдж':['energy',1000], 'н':['force',1], 'кн':['force',1000],
+    'кг/м³':['density',1], 'г/см³':['density',1000],
+    '°':['angle',1], '°c':['temperature',1], '°с':['temperature',1], 'град':['angle',1],
+    '':['dimensionless',1]
+  };
+  const normalizeUnit = s => s.toLowerCase().replace(/\s+/g,'').replace(/\^3|³/g,'³').replace(/секунд[аыу]?/g,'с').replace(/часов|часа/g,'час');
+  function parseNumber(value) {
+    let s=value.trim().replace(/\s/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/×|·|⋅/g,'*').replace(/⁻/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c));
+    const fraction=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\/([+-]?(?:\d+(?:\.\d*)?|\.\d+))/.exec(s);
+    if(fraction){const d=Number(fraction[2]);return d ? {value:Number(fraction[1])/d,length:fraction[0].length} : null;}
+    const scientific=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:\*10\^?([+-]?\d+)|[eе]([+-]?\d+))?/i.exec(s);
+    if(!scientific)return null;
+    return {value:Number(scientific[1])*10**Number(scientific[2]||scientific[3]||0),length:scientific[0].length};
+  }
+  function parseQuantity(input) {
+    const compact=String(input).trim().replace(/\s/g,'');
+    const number=parseNumber(compact);
+    if(!number || !Number.isFinite(number.value))return null;
+    const unit=normalizeUnit(compact.slice(number.length));
+    return units[unit] ? {value:number.value*units[unit][1],dimension:units[unit][0]} : null;
+  }
+  const normText = s => String(s).toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+  function prepareTasks(tasks) {
+    const counts=new Map();for(const task of tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
+    for(const task of tasks){
+      task.bookNumber=task.id;
+      // На скане № 1.9 указано 3,28 фута; OCR ошибочно прочитал цифру как 8.
+      if(task.id==='1.9')task.text=task.text.replace('8,28 фута','3,28 фута');
+      // На скане № 2.7 указано 300 м; OCR ошибочно прочитал цифру как 800.
+      if(task.id==='2.7')task.text=task.text.replace('800 м','300 м');
+      task.correctAnswer=null; task.answerUnit=null; task.answerTolerance=null; task.acceptedAnswers=[]; task.checkType=null;
+      task.answerVerification=null;
+      if(counts.get(task.id)!==1){ task.answerBindingError='duplicate-id'; continue; }
+      const row=verified[task.id], txt=verifiedText[task.id], key=row||txt;
+      if(!key || !task.topic.startsWith(chapter(key[0])) || task.answerSourcePage!==key[1] || task.answerImagePage!==key[1] || (!task.answerExact && task.id!=='2.1'))continue;
+      task.checkType=row?'numeric':'text';
+      task.answerVerification={method:'id-chapter-page',sourcePage:key[1]};
+      task.correctAnswer=row?row[2]:txt[2][0]; task.answerUnit=row?row[3]:null;
+      task.answerTolerance=row?{relative:0.001,absolute:0.000000001}:null;
+      task.acceptedAnswers=row?[]:txt[2].slice(1);
+      if(task.id==='1.24')task.acceptedAnswers.push({value:1.852,unit:'км'});
+    }
+    return tasks;
+  }
+  function check(task,input) {
+    if(!task || !task.checkType)return 'unavailable';
+    if(task.checkType==='text')return [task.correctAnswer,...task.acceptedAnswers].some(v=>normText(v)===normText(input))?'correct':'incorrect';
+    const got=parseQuantity(input), variants=[{value:task.correctAnswer,unit:task.answerUnit},...task.acceptedAnswers];
+    if(!got)return 'incorrect';
+    return variants.some(v=>{const target=parseQuantity(String(v.value)+v.unit);if(!target||target.dimension!==got.dimension)return false;const tolerance=task.answerTolerance||{};return Math.abs(got.value-target.value)<=Math.max(tolerance.absolute||0,Math.abs(target.value)*(tolerance.relative||0));})?'correct':'incorrect';
+  }
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function solvedIds(){try{return JSON.parse(localStorage.getItem('barskov_academy_v1')||'{}').bookDone||[]}catch{return []}}
+  function renderForm(task){const done=typeof localStorage!=='undefined'&&solvedIds().includes(task.id);return `<form class="answer-check${done?' is-correct':''}" data-task-id="${esc(task.id)}"><label for="answer-${esc(task.id)}">Проверь своё решение</label><div class="answer-check-row"><input id="answer-${esc(task.id)}" name="answer" type="text" placeholder="Введите ваш ответ" aria-label="Введите ваш ответ" autocomplete="off"><button type="submit">Проверить</button></div><p class="answer-check-result" role="status" aria-live="polite">${done?'✓ Верно! Задача решена.':''}</p></form>`}
+  if(typeof document!=='undefined')document.addEventListener('submit',event=>{
+    const form=event.target.closest?.('form.answer-check');if(!form)return;event.preventDefault();
+    const task=(root.__barskovTaskbook7||[]).find(t=>t.id===form.dataset.taskId);
+    const result=check(task,form.elements.answer.value);const output=form.querySelector('.answer-check-result');
+    form.classList.toggle('is-correct',result==='correct');form.classList.toggle('is-incorrect',result==='incorrect');
+    output.textContent=result==='correct'?'✓ Верно!':result==='incorrect'?'Пока неверно, попробуй ещё раз':'Автоматическая проверка для этой задачи пока недоступна';
+    if(result==='correct'){
+      document.dispatchEvent(new CustomEvent('barskov:answer-correct',{detail:{id:task.id}}));
+    }
+  });
+  const api={prepareTasks,parseQuantity,check,renderForm,verified};
+  root.BarskovAnswerCheck=api;
+  if(typeof module!=='undefined')module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);

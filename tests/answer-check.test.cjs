@@ -1,0 +1,53 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const checker = require('../answer-check.js');
+
+global.window = {};
+eval(fs.readFileSync(require.resolve('../taskbook-7.js'), 'utf8'));
+const tasks = checker.prepareTasks(window.__barskovTaskbook7);
+const task = id => tasks.find(item => item.id === id);
+
+test('привязка ответа требует уникального ID, главы и подтверждённой страницы', () => {
+  assert.equal(task('1.5').correctAnswer, 54);
+  assert.equal(task('1.5').answerUnit, '°');
+  assert.equal(task('1.5').answerSourcePage, 301);
+  assert.match(task('1.9').text,/3,28 фута/);
+  assert.equal(checker.check(task('2.1'), '5 м/с'), 'correct');
+  assert.equal(checker.check(task('1.1'), '25 м/с'), 'unavailable'); // несколько ответов
+  const impostor = [{...task('1.5'), topic:'Глава 2 · Механическое движение'}];
+  checker.prepareTasks(impostor);
+  assert.equal(impostor[0].checkType, null);
+  const duplicates = [{...task('1.5')},{...task('1.5')}];
+  checker.prepareTasks(duplicates);
+  assert.ok(duplicates.every(item => item.checkType === null));
+});
+
+test('правильный, неправильный и повторный ответы', () => {
+  assert.equal(checker.check(task('1.5'), '53°'), 'incorrect');
+  assert.equal(checker.check(task('1.5'), ' 54 ° '), 'correct');
+  assert.equal(checker.check(task('1.5'), '54'), 'incorrect');
+  assert.equal(checker.check(task('1.9'), '7,62 мм'), 'correct');
+  assert.equal(checker.check(task('1.9'), '0.762 см'), 'correct');
+  assert.equal(checker.check(task('1.9'), '7.7 мм'), 'incorrect');
+  assert.match(task('2.7').text,/300 м/);
+  assert.equal(checker.check(task('2.7'), '86 см'), 'correct');
+  assert.equal(checker.check(task('1.24'), '1,852 км'), 'correct');
+});
+
+test('дроби, десятичные числа, научная запись и перевод единиц', () => {
+  const sample = {checkType:'numeric',correctAnswer:0.5,answerUnit:'м/с',answerTolerance:{relative:0.001,absolute:1e-9},acceptedAnswers:[]};
+  for(const answer of ['0,5 м/с','0.5 м/с','1/2 м/с','5e-1 м/с','5×10⁻¹ м/с','50 см/с','1.8 км/ч'])
+    assert.equal(checker.check(sample,answer),'correct',answer);
+  assert.equal(checker.check(sample,'0,51 м/с'),'incorrect');
+  assert.equal(checker.check(sample,'0,5 кг'),'incorrect');
+  assert.equal(checker.check(sample,'0,5'),'incorrect');
+});
+
+test('текст сравнивается отдельно, варианты ответа поддерживаются', () => {
+  assert.equal(checker.check(task('2.2'),' ГУСЕНИЦА! '),'correct');
+  assert.equal(checker.check(task('2.2'),'червяк'),'incorrect');
+  assert.equal(checker.check(task('1.32'),'Равны'),'correct');
+  const sample={checkType:'numeric',correctAnswer:1,answerUnit:'м',answerTolerance:{relative:0.001},acceptedAnswers:[{value:100,unit:'см'}]};
+  assert.equal(checker.check(sample,'100 см'),'correct');
+});
