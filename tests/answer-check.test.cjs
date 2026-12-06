@@ -5,6 +5,7 @@ const checker = require('../answer-check.js');
 
 global.window = {};
 eval(fs.readFileSync(require.resolve('../taskbook-7.js'), 'utf8'));
+global.__barskovPageFixes=JSON.parse(fs.readFileSync(require.resolve('../task-page-fixes.js'),'utf8').split('=',2)[1].trim().replace(/;$/,''));
 const tasks = checker.prepareTasks(window.__barskovTaskbook7);
 const task = id => tasks.find(item => item.id === id);
 
@@ -85,4 +86,10 @@ test('каждая задача с сомнительным OCR имеет ск�
     assert.equal(item.originalPage-item.page,7,item.id);
     assert.ok(fs.existsSync(require('node:path').join(__dirname,'..','problem-pages',`${item.page}.webp`)),item.id);
   }
+});
+
+test('однозначные номера задач исправляют ссылку на скан', () => {
+  assert.equal(task('2.109').originalPage,41);
+  assert.equal(task('2.109').page,34);
+  assert.equal(task('1.39').page,9);
 });

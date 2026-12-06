@@ -11,6 +11,9 @@ BOOK = ROOT / 'books' / 'fizika-7-zamyatnin.pdf'
 OUT = ROOT / 'problem-pages'
 raw = (ROOT / 'taskbook-7.js').read_text(encoding='utf-8')
 tasks = json.loads(raw.split('=', 1)[1].rstrip(' ;\n'))
+page_fixes = json.loads((ROOT / 'task-page-fixes.js').read_text(encoding='utf-8').split('=', 1)[1].rstrip(' ;\n'))
+for task in tasks:
+    task.update(page_fixes.get(task['id'], {}))
 verified = {'1.30','1.31','1.33','1.34','1.35','1.36','1.37','1.38','1.39',
             '1.42','1.48','1.49','1.50','1.51','5.1'}
 

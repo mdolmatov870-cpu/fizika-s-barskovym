@@ -65,6 +65,8 @@
     const counts=new Map();for(const task of tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
     for(const task of tasks){
       task.bookNumber=task.id;
+      const pageFix=root.__barskovPageFixes?.[task.id];
+      if(pageFix)Object.assign(task,pageFix);
       const correction=statementCorrections[task.id];
       if(correction){Object.assign(task,correction);task.recognized=true;task.statementVerified=true;}
       // Подозрительные условия остаются доступными, но требуют сверки с оригиналом.
