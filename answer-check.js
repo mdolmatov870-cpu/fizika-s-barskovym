@@ -65,27 +65,31 @@
     }
     return tasks;
   }
-  function check(task,input) {
+  function checkDetailed(task,input) {
     if(!task || !task.checkType)return 'unavailable';
     if(task.checkType==='text')return [task.correctAnswer,...task.acceptedAnswers].some(v=>normText(v)===normText(input))?'correct':'incorrect';
     const got=parseQuantity(input), variants=[{value:task.correctAnswer,unit:task.answerUnit},...task.acceptedAnswers];
     if(!got)return 'incorrect';
-    return variants.some(v=>{const target=parseQuantity(String(v.value)+v.unit);if(!target||target.dimension!==got.dimension)return false;const tolerance=task.answerTolerance||{};return Math.abs(got.value-target.value)<=Math.max(tolerance.absolute||0,Math.abs(target.value)*(tolerance.relative||0));})?'correct':'incorrect';
+    const close=(a,b)=>{const tolerance=task.answerTolerance||{};return Math.abs(a-b)<=Math.max(tolerance.absolute||0,Math.abs(b)*(tolerance.relative||0))};
+    if(variants.some(v=>{const target=parseQuantity(String(v.value)+v.unit);return target&&target.dimension===got.dimension&&close(got.value,target.value)}))return 'correct';
+    if(variants.some(v=>close(got.value,Number(v.value))))return 'partial-unit';
+    return 'incorrect';
   }
+  function check(task,input){const result=checkDetailed(task,input);return result==='partial-unit'?'incorrect':result}
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function solvedIds(){try{return JSON.parse(localStorage.getItem('barskov_academy_v1')||'{}').bookDone||[]}catch{return []}}
   function renderForm(task){const done=typeof localStorage!=='undefined'&&solvedIds().includes(task.id);return `<form class="answer-check${done?' is-correct':''}" data-task-id="${esc(task.id)}"><label for="answer-${esc(task.id)}">Проверь своё решение</label><div class="answer-check-row"><input id="answer-${esc(task.id)}" name="answer" type="text" placeholder="Введите ваш ответ" aria-label="Введите ваш ответ" autocomplete="off"><button type="submit">Проверить</button></div><p class="answer-check-result" role="status" aria-live="polite">${done?'✓ Верно! Задача решена.':''}</p></form>`}
   if(typeof document!=='undefined')document.addEventListener('submit',event=>{
     const form=event.target.closest?.('form.answer-check');if(!form)return;event.preventDefault();
     const task=(root.__barskovTaskbook7||[]).find(t=>t.id===form.dataset.taskId);
-    const result=check(task,form.elements.answer.value);const output=form.querySelector('.answer-check-result');
-    form.classList.toggle('is-correct',result==='correct');form.classList.toggle('is-incorrect',result==='incorrect');
-    output.textContent=result==='correct'?'✓ Верно!':result==='incorrect'?'Пока неверно, попробуй ещё раз':'Автоматическая проверка для этой задачи пока недоступна';
+    const result=checkDetailed(task,form.elements.answer.value);const output=form.querySelector('.answer-check-result');
+    form.classList.toggle('is-correct',result==='correct');form.classList.toggle('is-incorrect',result==='incorrect');form.classList.toggle('is-partial',result==='partial-unit');
+    output.textContent=result==='correct'?'✓ Верно!':result==='partial-unit'?'Число похоже на верное. Проверь единицу измерения.':result==='incorrect'?'Пока неверно, попробуй ещё раз':'Автоматическая проверка для этой задачи пока недоступна';
     if(result==='correct'){
       document.dispatchEvent(new CustomEvent('barskov:answer-correct',{detail:{id:task.id}}));
     }
   });
-  const api={prepareTasks,parseQuantity,check,renderForm,verified};
+  const api={prepareTasks,parseQuantity,check,checkDetailed,renderForm,verified};
   root.BarskovAnswerCheck=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

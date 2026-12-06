@@ -51,3 +51,13 @@ test('текст сравнивается отдельно, варианты о�
   const sample={checkType:'numeric',correctAnswer:1,answerUnit:'м',answerTolerance:{relative:0.001},acceptedAnswers:[{value:100,unit:'см'}]};
   assert.equal(checker.check(sample,'100 см'),'correct');
 });
+
+test('частично верное число замечается, но задача не засчитывается', () => {
+  const sample={checkType:'numeric',correctAnswer:0.5,answerUnit:'м/с',answerTolerance:{relative:0.001,absolute:1e-9},acceptedAnswers:[]};
+  assert.equal(checker.checkDetailed(sample,'0,5'),'partial-unit');
+  assert.equal(checker.checkDetailed(sample,'0,5 кг'),'partial-unit');
+  assert.equal(checker.check(sample,'0,5'),'incorrect');
+  assert.equal(checker.checkDetailed(sample,'50 см/с'),'correct');
+  assert.equal(checker.checkDetailed(sample,'0,6 м/с'),'incorrect');
+  assert.equal(checker.checkDetailed(task('5.1'),'5 Па'),'unavailable');
+});
