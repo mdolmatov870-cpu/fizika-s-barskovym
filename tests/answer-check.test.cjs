@@ -77,3 +77,12 @@ test('исправленные условия открывают правиль�
     assert.equal(task(id).statementNeedsReview,false,id);
   }
 });
+
+test('каждая задача с сомнительным OCR имеет скан нужной страницы', () => {
+  const flagged=tasks.filter(item=>item.statementNeedsReview);
+  assert.ok(flagged.length>300);
+  for(const item of flagged){
+    assert.equal(item.originalPage-item.page,7,item.id);
+    assert.ok(fs.existsSync(require('node:path').join(__dirname,'..','problem-pages',`${item.page}.webp`)),item.id);
+  }
+});

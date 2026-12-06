@@ -68,7 +68,7 @@
       const correction=statementCorrections[task.id];
       if(correction){Object.assign(task,correction);task.recognized=true;task.statementVerified=true;}
       // Подозрительные условия остаются доступными, но требуют сверки с оригиналом.
-      task.statementNeedsReview=!task.statementVerified && (task.recognized===false || (task.figure && (/\bРис\.\s*\d+[.,]\d+/.test(task.text) && task.text.length>500 || /[|#©№$^]/.test(task.text))));
+      task.statementNeedsReview=!task.statementVerified && (task.recognized===false || (task.figure && (/Рис\.\s*\d+[.,]\d+/.test(task.text) && task.text.length>500 || /[|#©№$^]/.test(task.text))));
       // На скане № 1.9 указано 3,28 фута; OCR ошибочно прочитал цифру как 8.
       if(task.id==='1.9')task.text=task.text.replace('8,28 фута','3,28 фута');
       // На скане № 2.7 указано 300 м; OCR ошибочно прочитал цифру как 800.
