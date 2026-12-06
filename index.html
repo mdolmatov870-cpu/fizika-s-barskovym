@@ -26,7 +26,7 @@
       } finally { clearTimeout(timeout); }
     };
     try {
-      const [hero, ...chunks] = await Promise.all(['home.html?v=grades1', ...[1, 2, 3, 4].map(n => 'v5-parts/part-0' + n + '.txt?v=answers6')].map(get));
+      const [hero, ...chunks] = await Promise.all(['home.html?v=grade8-1', ...[1, 2, 3, 4].map(n => 'v5-parts/part-0' + n + '.txt?v=answers6')].map(get));
       const binary = atob(chunks.map(x => x.trim()).join(''));
       const compressed = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) compressed[i] = binary.charCodeAt(i);
