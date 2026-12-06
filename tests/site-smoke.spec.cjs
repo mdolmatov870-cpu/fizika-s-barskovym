@@ -287,6 +287,9 @@ test('Physics lab regression: circuit builder and virtual experiment models', as
   await page.locator('#pro-lab-inputs input').nth(1).fill('5');
   await expect(page.locator('#pro-lab-sim')).toContainText('Виртуальное изображение');
   await expect(page.locator('#pro-lab-sim svg')).toBeVisible();
+  await page.locator('#pro-lab-inputs input').nth(1).fill('10');
+  await expect(page.locator('#pro-lab-sim')).toContainText('в фокусе');
+  await expect(page.locator('#pro-lab-result')).toContainText('на бесконечности');
   expect(errors).toEqual([]);
 });
 
