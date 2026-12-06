@@ -69,7 +69,10 @@ test('исправленные условия открывают правиль�
   assert.equal(task('1.39').page,9);
   assert.match(task('1.39').text,/два неоднородных шнура/);
   assert.match(task('5.1').text,/p₀/);
-  for(const id of ['1.30','1.31','1.33','1.34','1.35','1.36','1.37','1.38','1.39','5.1']){
+  assert.equal(task('1.42').page,10);
+  assert.equal(task('1.51').page,14);
+  assert.match(task('1.51').text,/завышенными ровно на 10 %/);
+  for(const id of ['1.30','1.31','1.33','1.34','1.35','1.36','1.37','1.38','1.39','1.42','1.48','1.49','1.50','1.51','5.1']){
     assert.equal(task(id).statementVerified,true,id);
     assert.equal(task(id).statementNeedsReview,false,id);
   }
