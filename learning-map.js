@@ -96,7 +96,7 @@
   };
   const loadGrade8 = async () => {
     if (grade8Tasks) return grade8Tasks;
-    const response=await fetch(new URL('grade8/tasks.json',document.baseURI));
+    const response=await fetch(new URL('grade8/tasks.json?v=grade8-2',document.baseURI));
     if(!response.ok) throw new Error('Сборник 8 класса недоступен');
     grade8Tasks=await response.json();
     return grade8Tasks;

@@ -25,3 +25,14 @@ test('каждая запись ведёт к существующему ска�
     if (task.page_estimated) assert.equal(task.recognized, false);
   }
 });
+
+test('заголовки электрических подразделов не подменяют задачи 2.1–2.9', () => {
+  for (let number = 1; number <= 9; number++) {
+    const task = tasks.find(item => item.id === `2.${number}`);
+    assert.equal(task.page, 40);
+    assert.equal(task.side, 'L');
+  }
+  const last = tasks.find(item => item.id === '3.241');
+  assert.equal(last.page, 144);
+  assert.equal(last.page_estimated, false);
+});
