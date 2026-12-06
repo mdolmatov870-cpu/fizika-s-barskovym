@@ -49,7 +49,7 @@
       const bodyEnd = page.toLowerCase().lastIndexOf('</body>');
       if (bodyEnd < 0) throw new Error('Не найдена структура страницы');
       const script = path => '<script src="' + new URL(path, base).href + '"></scr' + 'ipt>';
-      const scripts = ['answer-check.js?v=answers7','academy.js?v=answers7','supabase-config.js?v=pro4','pro.js?v=tasks4','home.js?v=2','learning-map.js?v=answers7'].map(script).join('');
+      const scripts = ['answer-check.js?v=answers8','academy.js?v=answers8','supabase-config.js?v=pro4','pro.js?v=tasks4','home.js?v=2','learning-map.js?v=answers8'].map(script).join('');
       page = page.slice(0, bodyEnd) + scripts + page.slice(bodyEnd);
       document.open(); document.write(page); document.close();
     } catch (error) {

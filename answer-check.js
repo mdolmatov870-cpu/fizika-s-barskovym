@@ -47,6 +47,8 @@
     const counts=new Map();for(const task of tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
     for(const task of tasks){
       task.bookNumber=task.id;
+      // Подозрительные условия остаются доступными, но требуют сверки с оригиналом.
+      task.statementNeedsReview=task.recognized===false || (task.figure && (/\bРис\.\s*\d+[.,]\d+/.test(task.text) && task.text.length>500 || /[|#©№$^]/.test(task.text)));
       // На скане № 1.9 указано 3,28 фута; OCR ошибочно прочитал цифру как 8.
       if(task.id==='1.9')task.text=task.text.replace('8,28 фута','3,28 фута');
       // На скане № 2.7 указано 300 м; OCR ошибочно прочитал цифру как 800.
