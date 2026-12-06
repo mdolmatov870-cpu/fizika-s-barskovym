@@ -61,3 +61,16 @@ test('частично верное число замечается, но зад
   assert.equal(checker.checkDetailed(sample,'0,6 м/с'),'incorrect');
   assert.equal(checker.checkDetailed(task('5.1'),'5 Па'),'unavailable');
 });
+
+test('исправленные условия открывают правильные страницы сборника', () => {
+  assert.equal(task('1.31').text,'Определите площади фигур (см. рисунок). Площадь одной клетки 1 см².');
+  assert.equal(task('1.34').page,8);
+  assert.equal(task('1.35').originalPage,15);
+  assert.equal(task('1.39').page,9);
+  assert.match(task('1.39').text,/два неоднородных шнура/);
+  assert.match(task('5.1').text,/p₀/);
+  for(const id of ['1.30','1.31','1.33','1.34','1.35','1.36','1.37','1.38','1.39','5.1']){
+    assert.equal(task(id).statementVerified,true,id);
+    assert.equal(task(id).statementNeedsReview,false,id);
+  }
+});
