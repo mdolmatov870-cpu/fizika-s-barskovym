@@ -23,5 +23,5 @@ test('сомнительное условие 7 класса показывае�
   const task = page.locator('#map-search-results .map-search-result');
   await expect(task).toHaveCount(1);
   await expect(task.locator('details.problem-source')).toHaveAttribute('open', '');
-  await expect(task.locator('img')).toHaveAttribute('src', /problem-pages\/\d+\.webp/);
+  await expect(task.locator('details.problem-source img')).toHaveAttribute('src', /problem-pages\/\d+\.webp/);
 });
