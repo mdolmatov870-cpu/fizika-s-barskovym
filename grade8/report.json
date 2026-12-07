@@ -1,6 +1,6 @@
 {
   "tasks": 997,
-  "recognized": 605,
+  "recognized": 632,
   "page_estimated": 0,
   "chapters": {
     "1": 289,
@@ -10,5 +10,5 @@
   "source": "Замятнин_8_класс.pdf",
   "note": "Verified statements were compared with scans; other OCR text needs review. No answers are bound automatically.",
   "second_pass_located": 382,
-  "verified_statements": 112
+  "verified_statements": 265
 }
