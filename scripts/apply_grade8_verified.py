@@ -18,9 +18,11 @@ def main() -> None:
         task = by_id[task_id]
         page, side = correction['page'], correction['side']
         image = f'grade8/pages/{page:03d}-{side}.webp'
-        if not (ROOT / image).exists():
-            raise FileNotFoundError(image)
-        task.update(page=page, side=side, image=image, images=[image],
+        images = [image, *correction.get('extra_images', [])]
+        for path in images:
+            if not (ROOT / path).exists():
+                raise FileNotFoundError(path)
+        task.update(page=page, side=side, image=image, images=images,
                     text=correction['text'], recognized=True,
                     page_estimated=False, needs_review=False,
                     verified_statement=True)
@@ -32,6 +34,7 @@ def main() -> None:
     report['recognized'] = sum(task['recognized'] for task in tasks)
     report['page_estimated'] = sum(task['page_estimated'] for task in tasks)
     report['verified_statements'] = len(corrections)
+    report['note'] = 'Verified statements were compared with scans; other OCR text needs review. No answers are bound automatically.'
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(f'Verified {len(corrections)}; page_estimated={report["page_estimated"]}')
 

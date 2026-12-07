@@ -12,6 +12,13 @@ test('карта и точное условие задачи 8 класса', as
   await expect(task).toContainText('железный котелок');
   await expect(task.locator('details.problem-source')).toHaveAttribute('open', '');
   await expect(task.locator('img')).toHaveAttribute('src', 'grade8/pages/005-R.webp');
+  await page.locator('#map-search-input').fill('1.1');
+  await expect(task).toHaveCount(1);
+  await expect(task).toContainText('3 л воды');
+  await expect(task.locator('.ocr-warning')).toHaveCount(0);
+  await page.locator('#map-search-input').fill('1.30');
+  await expect(task).toHaveCount(1);
+  await expect(task.locator('details.problem-source img')).toHaveCount(2);
 });
 
 test('сомнительное условие 7 класса показывает скан', async ({ page }) => {
