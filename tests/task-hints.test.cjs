@@ -21,3 +21,8 @@ test('подсказки скрыты до нажатия и экранирую�
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(!html.includes('<script>'));
 });
+
+test('поиск задач работает без выбранного урока', () => {
+  const html = render({ text: 'Неизвестная задача', recognized: true }, null);
+  assert.match(html, /Выбери физический закон/);
+});

@@ -146,7 +146,7 @@
       attachHints(target, task, lesson, 'form.answer-check, button[data-solved]');
     } catch { if(activeLesson?.key===item.key)target.textContent='Не удалось загрузить задачу. Обнови страницу и попробуй снова.'; }
   };
-  const hydrateSearch = async () => { try { if(state.grade==='8')await loadGrade8();else await window.__barskovEnsureTaskbook?.(); searchResults(); } catch { const area = root.querySelector('#map-search-results'); if (area) area.textContent = 'Не удалось загрузить задачи. Обнови страницу.'; } };
+  const hydrateSearch = async () => { try { if(state.grade==='8')await loadGrade8();else await window.__barskovEnsureTaskbook?.(); searchResults(); } catch (error) { console.error('Не удалось загрузить задачи', error); const area = root.querySelector('#map-search-results'); if (area) area.textContent = 'Не удалось загрузить задачи. Обнови страницу.'; } };
   root.addEventListener('input', event => { if (event.target.id === 'map-search-input') searchResults(); });
   const openLesson = item => {
     if (!item) return;

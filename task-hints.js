@@ -46,6 +46,7 @@
     }
   ];
   const stepsFor = (task, lesson = {}) => {
+    lesson = lesson || {};
     if (task.recognized === false || task.statementNeedsReview) return [
       { title: 'Идея', text: 'Сначала прочитай точное условие на скане. Выпиши величины и рисунок: распознанный текст может содержать ошибки.' },
       { title: 'Формула', text: lesson.formula ? `Сравни формулу урока с оригиналом задачи: ${lesson.formula}` : 'Выбери закон после сверки обозначений и единиц на скане.' },
