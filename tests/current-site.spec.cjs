@@ -1,0 +1,27 @@
+const { test, expect } = require('@playwright/test');
+const origin = `http://127.0.0.1:${process.env.TEST_PORT || 4173}`;
+
+test('карта и точное условие задачи 8 класса', async ({ page }) => {
+  await page.goto(`${origin}/#learning-dashboard`);
+  await expect(page.locator('#learning-dashboard .map-track')).toBeVisible();
+  await page.locator('#learning-dashboard [data-grade="8"]').click();
+  await page.locator('#learning-dashboard [data-screen="search"]').click();
+  await page.locator('#map-search-input').fill('1.2');
+  const task = page.locator('#map-search-results .map-search-result');
+  await expect(task).toHaveCount(1);
+  await expect(task).toContainText('железный котелок');
+  await expect(task.locator('details.problem-source')).toHaveAttribute('open', '');
+  await expect(task.locator('img')).toHaveAttribute('src', 'grade8/pages/005-R.webp');
+});
+
+test('сомнительное условие 7 класса показывает скан', async ({ page }) => {
+  await page.goto(`${origin}/#learning-dashboard`);
+  await expect(page.locator('#learning-dashboard .map-track')).toBeVisible();
+  await page.locator('#learning-dashboard [data-grade="7"]').click();
+  await page.locator('#learning-dashboard [data-screen="search"]').click();
+  await page.locator('#map-search-input').fill('2.10');
+  const task = page.locator('#map-search-results .map-search-result');
+  await expect(task).toHaveCount(1);
+  await expect(task.locator('details.problem-source')).toHaveAttribute('open', '');
+  await expect(task.locator('img')).toHaveAttribute('src', /problem-pages\/\d+\.webp/);
+});
