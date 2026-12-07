@@ -20,6 +20,8 @@ jobs:
           node --check pro.js
           node --check supabase-config.js
           node --check learning-map.js
+          node --check grade9-course.js
+          node --check home.js
           node --check answer-check.js
           node --test tests/answer-check.test.cjs tests/grade8-book.test.cjs tests/task-hints.test.cjs
           node -e 'const fs=require("fs");const s=fs.readFileSync("index.html","utf8");const a=s.indexOf("<script>")+8;const b=s.indexOf("</script>",a);if(a<8||b<0)throw Error("loader script not found");new Function(s.slice(a,b));'

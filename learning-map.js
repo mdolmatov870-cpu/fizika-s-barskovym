@@ -4,6 +4,7 @@
   if (!root || typeof units === 'undefined') return;
   const KEY = 'barskov-learning-map-v1';
   const APP_KEY = 'barskov-app-v5';
+  const grades = { '7':'Механика и силы', '8':'Тепло, ток и свет', '9':'Движение, волны и атом' };
   const sections = [
     { id: 'mechanics', grade: '7', name: 'Механика', icon: '↗', tone: 'blue', pick: (u, i) => i === 0 },
     { id: 'pressure', grade: '7', name: 'Давление и жидкости', icon: '◉', tone: 'sky', pick: (u, i) => i === 4 },
@@ -14,7 +15,8 @@
     { id: 'magnetism', grade: '8', name: 'Магнетизм', icon: '⊙', tone: 'mint', pick: (u, i, j) => i === 7 && j < 2 },
     { id: 'optics', grade: '8', name: 'Оптика', icon: '◇', tone: 'sky', pick: (u, i) => i === 3 },
     { id: 'waves', grade: '8', name: 'Колебания и волны', icon: '∿', tone: 'pink', pick: (u, i) => i === 6 },
-    { id: 'space', grade: '8', name: 'Вселенная', icon: '✧', tone: 'blue', pick: (u, i, j) => i === 7 && j === 2 }
+    { id: 'space', grade: '8', name: 'Вселенная', icon: '✧', tone: 'blue', pick: (u, i, j) => i === 7 && j === 2 },
+    ...(window.BarskovGrade9 || [])
   ];
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } };
@@ -22,17 +24,24 @@
   if (!Array.isArray(state.done)) state.done = [];
   if (!Array.isArray(state.favorites)) state.favorites = [];
   if (!state.activity || typeof state.activity !== 'object') state.activity = {};
-  if (!['7','8'].includes(state.grade)) state.grade = String(read(APP_KEY, {profile:{grade:'7'}}).profile?.grade) === '8' ? '8' : '7';
+  const supportedGrade = grade => Object.hasOwn(grades, grade);
+  if (!supportedGrade(state.grade)) {
+    const savedGrade = String(read(APP_KEY, {profile:{grade:'7'}}).profile?.grade);
+    state.grade = supportedGrade(savedGrade) ? savedGrade : '7';
+  }
   if (!state.finishedAt || typeof state.finishedAt !== 'object') state.finishedAt = {};
   const dateLabel = date => date.toLocaleDateString('ru-RU');
   const percent = (n, count) => count ? Math.round(n / count * 100) : 0;
-  let screen = 'home';
+  const routeHashes = {'#learning-search':'search','#learning-progress':'progress','#learning-dashboard':'home'};
+  let screen = routeHashes[location.hash] || 'home';
   let activeSection = null;
   let activeLesson = null;
   let activeTaskId = null;
   let grade8Tasks = null;
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-  const modules = section => units.flatMap((unit, i) => unit.lessons.flatMap((lesson, j) => section.pick(unit, i, j, lesson) ? [{ key: `${section.id}:${i}:${j}`, title: lesson.title, unit: i, lesson: j, hasTasks: section.grade==='8'?['thermo','molecular','electricity','optics'].includes(section.id):Boolean(lesson.bookFilter && lesson.bookFilter !== 'none') }] : []));
+  const modules = section => section.lessons
+    ? section.lessons.map(content => ({key:`grade9:${section.id}:${content.id}`, title:content.title, content, hasTasks:false}))
+    : units.flatMap((unit, i) => unit.lessons.flatMap((lesson, j) => section.pick(unit, i, j, lesson) ? [{ key: `${section.id}:${i}:${j}`, title: lesson.title, unit: i, lesson: j, hasTasks: section.grade==='8'?['thermo','molecular','electricity','optics'].includes(section.id):Boolean(lesson.bookFilter && lesson.bookFilter !== 'none') }] : []));
   if (!state.migrated) {
     const prior = new Set(read(APP_KEY, { completed: [] }).completed || []);
     sections.flatMap(modules).forEach(item => { if (prior.has(item.unit) && !state.done.includes(item.key)) state.done.push(item.key); });
@@ -75,7 +84,7 @@
     }
     brief.hidden = false;
     brief.innerHTML = `<div><small>ЦЕЛЬ НА СЕГОДНЯ</small><strong>${today ? '✓ Выполнена' : 'Пройди один урок'}</strong><span>${today ? 'Урок завершён сегодня' : 'Урок засчитывается после практики, если в нём есть задача'}</span></div>
-      <div><small>ДОСТИЖЕНИЕ</small><strong>${!mastery ? 'Первый шаг впереди' : mastery===total() ? 'Весь маршрут' : mastery>=5 ? 'Пять уроков' : 'Первый шаг'}</strong><a href="#learning-dashboard" data-route="progress">Мой прогресс →</a></div>`;
+      <div><small>ДОСТИЖЕНИЕ</small><strong>${!mastery ? 'Первый шаг впереди' : mastery===total() ? 'Весь маршрут' : mastery>=5 ? 'Пять уроков' : 'Первый шаг'}</strong><a href="#learning-progress" data-route="progress">Мой прогресс →</a></div>`;
   };
   const status = (section, index) => {
     const n = doneCount(section), count = modules(section).length;
@@ -103,33 +112,35 @@
       </div>`;
     }).join('');
   };
-  const gradePicker = () => `<div class="map-grade-picker" role="group" aria-label="Выбери класс"><button type="button" data-grade="7" aria-pressed="${state.grade==='7'}" class="${state.grade==='7'?'selected':''}">7 класс <small>Механика и силы</small></button><button type="button" data-grade="8" aria-pressed="${state.grade==='8'}" class="${state.grade==='8'?'selected':''}">8 класс <small>Тепло, ток и свет</small></button></div>`;
-  const home = () => { const upcoming = next(), count = total(), n = completed(); return `<div class="map-hero"><div><p class="map-eyebrow">ТВОЯ ТРАЕКТОРИЯ · ${state.grade} КЛАСС</p><h1>Путь к<br><em>открытиям.</em></h1><p>Проходи уроки по порядку, возвращайся к пройденному и следи за своим прогрессом.</p>${gradePicker()}</div><div class="map-hero-action"><span>СЛЕДУЮЩИЙ ШАГ · ${state.grade} КЛАСС</span><strong>${safe(upcoming.module?.title || 'Маршрут пройден')}</strong><button type="button" class="map-primary" data-action="continue">Продолжить обучение <span aria-hidden="true">↗</span></button></div></div><div class="map-columns"><section class="map-route" aria-labelledby="map-route-title"><div class="map-section-head"><div><p class="map-eyebrow">КАРТА ОБУЧЕНИЯ · ${state.grade} КЛАСС</p><h2 id="map-route-title">Твой маршрут</h2></div><span>${n} / ${count} модулей</span></div><div class="map-track">${map()}</div></section><aside class="map-insights"><div class="map-card map-progress-card"><p class="map-eyebrow">ЛИЧНЫЙ ПРОГРЕСС</p><div class="map-big-number">${count ? Math.round(n / count * 100) : 0}<span>%</span></div><div class="map-wide-meter"><i style="width:${count ? Math.round(n / count * 100) : 0}%"></i></div><p>Пройдено ${n} из ${count} модулей ${state.grade} класса</p><div class="map-divider"></div><small>СЕЙЧАС ИЗУЧАЕШЬ</small><strong>${safe(current().name)}</strong></div><div class="map-card"><p class="map-eyebrow">РЕКОМЕНДАЦИЯ</p><h3>${safe(upcoming.module?.title || 'Повтори пройденное')}</h3><p>${upcoming.module?.hasTasks ? 'Разбери теорию и реши задачи из сборника Замятнина.' : 'Начни с теории. Задачи из сборника для этой темы пока не добавлены.'}</p><button type="button" class="map-text-button" data-action="continue">Перейти к уроку ↗</button></div><div class="map-card"><p class="map-eyebrow">ДОСТИЖЕНИЯ</p><div class="map-achievements"><span class="${n ? 'earned' : ''}">✦ Первый шаг</span><span class="${n >= 5 ? 'earned' : ''}">✦ 5 модулей</span><span class="${n === count && count ? 'earned' : ''}">✦ Весь маршрут</span></div></div></aside></div>`; };
+  const gradePicker = () => `<div class="map-grade-picker" role="group" aria-label="Выбери класс">${Object.entries(grades).map(([grade,label]) => `<button type="button" data-grade="${grade}" aria-pressed="${state.grade===grade}" class="${state.grade===grade?'selected':''}">${grade} класс <small>${label}</small></button>`).join('')}</div>`;
+  const home = () => { const upcoming = next(), count = total(), n = completed(); return `<div class="map-hero"><div><p class="map-eyebrow">ТВОЯ ТРАЕКТОРИЯ · ${state.grade} КЛАСС</p><h1>Карта <em>обучения</em></h1><p>Выбери класс, чтобы открыть свой маршрут.</p>${gradePicker()}</div><div class="map-hero-action"><span>СЛЕДУЮЩИЙ ШАГ · ${state.grade} КЛАСС</span><strong>${safe(upcoming.module?.title || 'Маршрут пройден')}</strong><button type="button" class="map-primary" data-action="continue">Продолжить обучение <span aria-hidden="true">↗</span></button></div></div><div class="map-columns"><section class="map-route" aria-labelledby="map-route-title"><div class="map-section-head"><div><p class="map-eyebrow">КАРТА ОБУЧЕНИЯ · ${state.grade} КЛАСС</p><h2 id="map-route-title">Твой маршрут</h2></div><span>${n} / ${count} модулей</span></div><div class="map-track">${map()}</div></section><aside class="map-insights"><div class="map-card map-progress-card"><p class="map-eyebrow">ЛИЧНЫЙ ПРОГРЕСС</p><div class="map-big-number">${count ? Math.round(n / count * 100) : 0}<span>%</span></div><div class="map-wide-meter"><i style="width:${count ? Math.round(n / count * 100) : 0}%"></i></div><p>Пройдено ${n} из ${count} модулей ${state.grade} класса</p><div class="map-divider"></div><small>СЕЙЧАС ИЗУЧАЕШЬ</small><strong>${safe(current().name)}</strong></div><div class="map-card"><p class="map-eyebrow">ДОСТИЖЕНИЯ</p><div class="map-achievements"><span class="${n ? 'earned' : ''}">✦ Первый шаг</span><span class="${n >= 5 ? 'earned' : ''}">✦ 5 модулей</span><span class="${n === count && count ? 'earned' : ''}">✦ Весь маршрут</span></div></div></aside></div>`; };
   const sectionView = section => { const items = modules(section), n = doneCount(section), index = gradeSections().findIndex(s=>s.id===section.id), locked = status(section,index)==='Пока закрыт', hasBook=['thermo','molecular','electricity','optics'].includes(section.id); return `<div class="map-detail"><button type="button" class="map-back" data-screen="home">← К маршруту</button><p class="map-eyebrow">${section.grade} КЛАСС · ${n} ИЗ ${items.length} МОДУЛЕЙ</p><h1>${safe(section.name)}</h1><p>${locked?'Следующий раздел по маршруту ещё не открыт, но темы можно просмотреть заранее.':'Открой теорию и реши задачу из сборника, если она доступна.'}</p><div class="map-module-list">${items.map((item, index) => `<article class="map-module ${state.done.includes(item.key) ? 'done' : ''} ${locked?'locked':''}"><span class="map-module-number">${String(index + 1).padStart(2,'0')}</span><div><strong>${safe(item.title)}</strong><small>${locked?'Предпросмотр · ':''}${item.hasTasks || section.grade==='8'&&hasBook ? 'Теория · задача из сборника' : 'Теория'}</small></div><button type="button" data-lesson="${item.key}">${state.done.includes(item.key)?'Повторить →':'Открыть →'}</button><span class="map-check" aria-label="${state.done.includes(item.key)?'Пройдено':'Не пройдено'}">${state.done.includes(item.key) ? '✓' : '○'}</span></article>`).join('')}</div></div>`; };
-  const lessonSection = item => sections.find(section => item.key.startsWith(section.id+':'));
-  const lessonView = () => { const item=activeLesson, lesson=units[item.unit].lessons[item.lesson], section=lessonSection(item), activity=state.activity[item.key]||{}; return `<div class="map-detail map-lesson"><button type="button" class="map-back" data-back-section="${section.id}">← К разделу</button><p class="map-eyebrow">${section.grade} КЛАСС · ${safe(section.name)}</p><h1>${safe(item.title)}</h1><div class="map-lesson-steps"><span class="${activity.theory?'done':''}">1. Теория ${activity.theory?'✓':''}</span>${item.hasTasks?`<span class="${activity.task?'done':''}">2. Задача ${activity.task?'✓':''}</span>`:''}</div><article class="map-lesson-theory"><h2>Разберись в теме</h2><p>${safe(lesson.theory)}</p><div class="map-lesson-formula">${safe(lesson.formula)}</div><p class="map-lesson-tip">${safe(lesson.tip)}</p><button type="button" class="map-primary" data-theory-done="${item.key}">${activity.theory?'✓ Теория изучена':'Теорию прочитал(а) →'}</button></article>${item.hasTasks?'<article class="map-lesson-problem"><h2>Попробуй решить</h2><div id="map-lesson-task">Загружаю задачу из сборника…</div></article>':''}${state.done.includes(item.key)?'<p class="map-lesson-success">✓ Урок пройден. Можно двигаться дальше по маршруту.</p>':''}</div>`; };
+  const lessonSection = item => sections.find(section => item.content ? item.key.startsWith('grade9:'+section.id+':') : item.key.startsWith(section.id+':'));
+  const lessonView = () => { const item=activeLesson, lesson=item.content || units[item.unit].lessons[item.lesson], section=lessonSection(item), activity=state.activity[item.key]||{}; return `<div class="map-detail map-lesson"><button type="button" class="map-back" data-back-section="${section.id}">← К разделу</button><p class="map-eyebrow">${section.grade} КЛАСС · ${safe(section.name)}</p><h1>${safe(item.title)}</h1><div class="map-lesson-steps"><span class="${activity.theory?'done':''}">1. Теория ${activity.theory?'✓':''}</span>${item.hasTasks?`<span class="${activity.task?'done':''}">2. Задача ${activity.task?'✓':''}</span>`:''}</div><article class="map-lesson-theory"><h2>Разберись в теме</h2><p>${safe(lesson.theory)}</p><div class="map-lesson-formula">${safe(lesson.formula)}</div><p class="map-lesson-tip">${safe(lesson.tip)}</p><button type="button" class="map-primary" data-theory-done="${item.key}">${activity.theory?'✓ Теория изучена':'Теорию прочитал(а) →'}</button>${lesson.lab? '<button type="button" class="map-back map-lab-link" data-action="pendulum">Проверить на маятнике ↗</button>':''}</article>${item.hasTasks?'<article class="map-lesson-problem"><h2>Попробуй решить</h2><div id="map-lesson-task">Загружаю задачу из сборника…</div></article>':''}${state.done.includes(item.key)?'<p class="map-lesson-success">✓ Урок пройден. Можно двигаться дальше по маршруту.</p>':''}</div>`; };
   const progressStats = () => {
     const titles = recent().slice(0,5);
     const all = allModules();
     const known = all.filter(item => state.done.includes(item.key)).length;
     const practiced = all.filter(item => item.hasTasks && state.activity[item.key]?.task).length;
     const a = app();
-    return `<div class="lab-stats"><div><small>Уроки · 7–8 классы</small><strong>${known} / ${all.length}</strong></div><div><small>Задач в уроках</small><strong>${practiced}</strong></div><div><small>Опыт</small><strong>${Number(a.xp) || 0} XP</strong></div></div>
+    return `<div class="lab-stats"><div><small>Уроки · 7–9 классы</small><strong>${known} / ${all.length}</strong></div><div><small>Задач в уроках</small><strong>${practiced}</strong></div><div><small>Опыт</small><strong>${Number(a.xp) || 0} XP</strong></div></div>
       <div class="lab-progress-actions"><button type="button" class="map-primary" data-action="continue">${next().module ? 'Следующий урок →' : 'К маршруту →'}</button> <button type="button" class="map-back" data-action="account">Облачный аккаунт ↗</button></div>
       <section class="lab-history"><h2>Последние уроки</h2>${titles.length ? `<ul>${titles.map(item => `<li><button type="button" data-lesson="${item.key}">${safe(item.title)}</button><time datetime="${new Date(state.finishedAt[item.key]).toISOString()}">${safe(dateLabel(new Date(state.finishedAt[item.key])))}</time></li>`).join('')}</ul>` : '<p>Здесь появятся уроки, завершённые после обновления.</p>'}</section>`;
   };
   const progressView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНАЯ СВОДКА</p><h1>Мой прогресс</h1>${gradePicker()}<p>Пройдено ${completed()} из ${total()} модулей ${state.grade} класса. Отмечай модуль после изучения теории и решения доступных задач.</p>${progressStats()}<div class="map-summary-grid">${gradeSections().map((s,i) => `<button type="button" data-section="${s.id}"><strong>${safe(s.name)}</strong><span>${doneCount(s)} / ${modules(s).length} · ${status(s,i)}</span><i class="map-wide-meter"><i style="width:${modules(s).length ? Math.round(doneCount(s)/modules(s).length*100) : 0}%"></i></i></button>`).join('')}</div></div>`;
   const favoritesView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНАЯ ПОДБОРКА</p><h1>Избранные задачи</h1><p>Сохрани номер задачи из сборника Замятнина, чтобы быстро вернуться к условию и рисунку.</p><form id="map-favorite-form"><label for="map-favorite-id">Номер задачи</label><div><input id="map-favorite-id" placeholder="Например, 2.45 или Ф.17.1" required><button type="submit" class="map-primary">Добавить</button></div><small id="map-favorite-message" role="status"></small></form><div id="map-favorite-list">${state.favorites.length ? state.favorites.map(id => `<div class="map-favorite"><strong>${safe(id)}</strong><span class="map-favorite-link" data-favorite-link="${safe(id)}">Загружаю условие…</span><button type="button" data-remove-favorite="${safe(id)}" aria-label="Удалить ${safe(id)} из избранного">×</button></div>`).join('') : '<p class="map-empty">Пока нет сохранённых задач.</p>'}</div></div>`;
-  const searchView = () => `<div class="map-detail"><p class="map-eyebrow">СБОРНИК ЗАМЯТНИНА · ${state.grade} КЛАСС</p><h1>Поиск задач</h1><p>${state.grade==='8'?'Ищи задачу по номеру или теме. Текст распознан со скана; точные формулы и рисунки сверяй с изображением страницы.':'Ищи по номеру или тексту условия. Ответ раскрывается прямо здесь.'}</p><label class="map-search-label" for="map-search-input">Номер или тема</label><input id="map-search-input" class="map-search-input" type="search" placeholder="Например, 2.45 или скорость"><div id="map-search-results"><p class="map-empty">Загружаю задачи…</p></div></div>`;
+  const searchView = () => state.grade === '9'
+    ? `<div class="map-detail"><p class="map-eyebrow">9 КЛАСС</p><h1>Поиск задач</h1><p>Для 9 класса пока нет сборника. Теория доступна на карте обучения.</p>${gradePicker()}<button type="button" class="map-primary" data-screen="home">К маршруту →</button></div>`
+    : `<div class="map-detail"><p class="map-eyebrow">СБОРНИК ЗАМЯТНИНА · ${state.grade} КЛАСС</p><h1>Поиск задач</h1><p>${state.grade==='8'?'Ищи задачу по номеру или теме. Текст распознан со скана; точные формулы и рисунки сверяй с изображением страницы.':'Ищи по номеру или тексту условия. Ответ раскрывается прямо здесь.'}</p>${gradePicker()}<label class="map-search-label" for="map-search-input">Номер или тема</label><input id="map-search-input" class="map-search-input" type="search" placeholder="Например, 2.45 или скорость"><div id="map-search-results"><p class="map-empty">Загружаю задачи…</p></div></div>`;
   const ratingView = () => `<div class="map-detail"><p class="map-eyebrow">УЧЕБНЫЙ РЕЙТИНГ</p><h1>Рейтинг</h1><p>Здесь виден твой личный результат. Общий рейтинг появится, когда будет подключено сравнение учеников.</p><div class="map-rating"><span>01</span><strong>${safe(app().profile?.name || 'Ученик')}</strong><b>${Number(app().xp) || 0} XP</b></div></div>`;
-  const settingsView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</p><h1>Настройки</h1><p>Имя и класс сохраняются на этом устройстве.</p><form id="map-settings-form" class="map-settings"><label>Имя<input name="name" maxlength="40" value="${safe(app().profile?.name || 'Ученик')}" required></label><label>Класс<select name="grade">${['7','8'].map(g => `<option ${state.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><button type="submit" class="map-primary">Сохранить</button><small id="map-settings-message" role="status"></small></form></div>`;
+  const settingsView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</p><h1>Настройки</h1><p>Имя и класс сохраняются на этом устройстве.</p><form id="map-settings-form" class="map-settings"><label>Имя<input name="name" maxlength="40" value="${safe(app().profile?.name || 'Ученик')}" required></label><label>Класс<select name="grade">${Object.keys(grades).map(g => `<option ${state.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><button type="submit" class="map-primary">Сохранить</button><small id="map-settings-message" role="status"></small></form></div>`;
   const render = () => {
     renderBrief();
     const a = app();
-    root.innerHTML = `<div class="map-shell"><aside class="map-sidebar"><div class="map-brand"><span>Φ</span><b>Физика<br>с Барсковым</b></div><p class="map-sidebar-label">НАВИГАЦИЯ</p><nav aria-label="Меню ученика">${nav()}</nav><div class="map-sidebar-foot"><span class="map-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span><div><strong>${safe(a.profile?.name || 'Ученик')}</strong><small>${state.grade} класс · ${Number(a.xp) || 0} XP</small></div></div></aside><div class="map-main"><div class="map-topbar"><span>ОЛИМПИАДНАЯ ПОДГОТОВКА <b> / ${state.grade} КЛАСС / ${activeLesson?safe(activeLesson.title):activeSection ? safe(activeSection.name) : screen === 'home' ? 'ГЛАВНАЯ' : screen.toUpperCase()}</b></span><div><span>✦ ${completed()} модулей</span><span>⚡ ${Number(a.streak) || 0} дней</span><span class="map-top-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span></div></div>${activeLesson?lessonView():activeSection ? sectionView(activeSection) : screen === 'home' ? home() : screen === 'search' ? searchView() : screen === 'progress' ? progressView() : screen === 'favorites' ? favoritesView() : screen === 'rating' ? ratingView() : settingsView()}</div></div>`;
+    root.innerHTML = `<div class="map-shell"><aside class="map-sidebar"><div class="map-brand"><span>Φ</span><b>Физика<br>с Барсковым</b></div><p class="map-sidebar-label">НАВИГАЦИЯ</p><nav aria-label="Меню ученика">${nav()}</nav><div class="map-sidebar-foot"><span class="map-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span><div><strong>${safe(a.profile?.name || 'Ученик')}</strong><small>${state.grade} класс · ${Number(a.xp) || 0} XP</small></div></div></aside><div class="map-main"><div class="map-topbar"><span>КАРТА УЧЕНИКА <b> / ${state.grade} КЛАСС / ${activeLesson?safe(activeLesson.title):activeSection ? safe(activeSection.name) : screen === 'home' ? 'ГЛАВНАЯ' : ({search:'ЗАДАЧИ',progress:'ПРОГРЕСС',favorites:'ИЗБРАННОЕ',rating:'РЕЙТИНГ',settings:'НАСТРОЙКИ'})[screen]}</b></span><div><span>✦ ${completed()} модулей</span><span>⚡ ${Number(a.streak) || 0} дней</span><span class="map-top-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span></div></div>${activeLesson?lessonView():activeSection ? sectionView(activeSection) : screen === 'home' ? home() : screen === 'search' ? searchView() : screen === 'progress' ? progressView() : screen === 'favorites' ? favoritesView() : screen === 'rating' ? ratingView() : settingsView()}</div></div>`;
     root.querySelector('.map-main h1')?.setAttribute('tabindex','-1');
     if (screen === 'favorites') hydrateFavorites();
-    if (screen === 'search') hydrateSearch();
+    if (screen === 'search' && state.grade !== '9') hydrateSearch();
     if (activeLesson) hydrateLesson();
   };
   const hydrateFavorites = async () => {
@@ -229,14 +240,14 @@
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     if (link.dataset.route === 'continue') continueRoute();
-    else showScreen('progress');
+    else showScreen(link.dataset.route);
     root.querySelector('.map-main h1')?.focus({preventScroll:true});
   });
   document.addEventListener('barskov:answer-correct',event=>{if(activeLesson&&event.detail?.id===activeTaskId)finishActivity(activeLesson.key,'task')});
   root.addEventListener('click', event => {
     const target = event.target.closest('button'); if (!target) return;
     if ('showHint' in target.dataset) { const panel=target.closest('.map-hints'); const next=panel?.querySelector('.map-hint-step[hidden]'); if(!next)return; next.hidden=false; const remaining=panel.querySelectorAll('.map-hint-step[hidden]').length; if(remaining)target.textContent=`Показать подсказку ${3-remaining+1} из 3`; else target.remove(); return; }
-    if (target.dataset.grade) { state.grade=target.dataset.grade; activeSection=null;activeLesson=null; save(); const value=app();value.profile={...(value.profile||{}),grade:state.grade};localStorage.setItem(APP_KEY,JSON.stringify(value));render(); }
+    if (supportedGrade(target.dataset.grade)) { state.grade=target.dataset.grade; activeSection=null;activeLesson=null; save(); const value=app();value.profile={...(value.profile||{}),grade:state.grade};localStorage.setItem(APP_KEY,JSON.stringify(value));render(); }
     else if (target.dataset.screen) { screen = target.dataset.screen; activeSection = null; activeLesson=null;render(); root.scrollIntoView({ behavior: 'smooth' }); }
     else if (target.dataset.backSection) { activeLesson=null;activeSection=sections.find(s=>s.id===target.dataset.backSection);render(); }
     else if (target.dataset.section) { activeLesson=null;activeSection = sections.find(s => s.id === target.dataset.section); screen = 'home'; render(); root.scrollIntoView({ behavior: 'smooth' }); }
@@ -244,6 +255,12 @@
     else if (target.dataset.theoryDone) finishActivity(target.dataset.theoryDone,'theory');
     else if (target.dataset.solved) finishActivity(target.dataset.solved,'task');
     else if (target.dataset.action === 'continue') continueRoute();
+    else if (target.dataset.action === 'pendulum') {
+      document.querySelector('.pro-launch')?.click();
+      document.querySelector('.pro-tabs [data-t="labs"]')?.click();
+      const lab = document.getElementById('pro-lab');
+      if (lab) { lab.value = 'pendulum'; lab.dispatchEvent(new Event('change')); }
+    }
     else if (target.dataset.action === 'account') {
       document.querySelector('.pro-launch')?.click();
       document.querySelector('.pro-tabs [data-t="account"]')?.click();
@@ -252,9 +269,14 @@
   });
   root.addEventListener('submit', async event => {
     event.preventDefault();
-    if (event.target.id === 'map-settings-form') { const data = new FormData(event.target), value = app(); value.profile = { ...(value.profile || {}), name: String(data.get('name')).trim() || 'Ученик', grade: String(data.get('grade')) }; localStorage.setItem(APP_KEY, JSON.stringify(value)); if(['7','8'].includes(value.profile.grade)){state.grade=value.profile.grade;save()} render(); root.querySelector('#map-settings-message').textContent = 'Сохранено'; }
+    if (event.target.id === 'map-settings-form') { const data = new FormData(event.target), value = app(); value.profile = { ...(value.profile || {}), name: String(data.get('name')).trim() || 'Ученик', grade: String(data.get('grade')) }; localStorage.setItem(APP_KEY, JSON.stringify(value)); if(supportedGrade(value.profile.grade)){state.grade=value.profile.grade;save()} render(); root.querySelector('#map-settings-message').textContent = 'Сохранено'; }
     if (event.target.id === 'map-favorite-form') { const input = root.querySelector('#map-favorite-id'), id = input.value.trim().toUpperCase().replace(/^F\./,'Ф.').replace(/^M\./,'М.').replace(/^R\./,'Р.'); const message = root.querySelector('#map-favorite-message'); try { await window.__barskovEnsureTaskbook?.(); } catch { message.textContent = 'Не удалось загрузить сборник'; return; } if (!window.__barskovTaskbook7?.some(task => task.id.toUpperCase() === id)) { message.textContent = 'Номер не найден в сборнике'; return; } if (!state.favorites.includes(id)) state.favorites.push(id); save(); render(); }
   });
   document.getElementById('exitBtn')?.addEventListener('click', () => { document.body.classList.remove('map-studying'); setTimeout(() => root.scrollIntoView({ behavior: 'smooth' }), 50); });
   render();
+  if (routeHashes[location.hash] && location.hash !== '#learning-dashboard') root.scrollIntoView();
+  window.addEventListener('popstate', () => {
+    const route = routeHashes[location.hash];
+    if (route) showScreen(route);
+  });
 })();

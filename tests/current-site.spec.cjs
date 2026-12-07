@@ -71,7 +71,7 @@ test('титульная страница ведёт к уроку, а каби�
   await expect(page.locator('.map-lesson-success')).toBeVisible();
   await expect(page.locator('#lab-brief')).toContainText('Выполнена');
   await page.reload();
-  await page.locator('.cover-top [data-route="progress"]').click();
+  await page.locator('.lab-nav [data-route="progress"]').click();
   await expect(page.locator('.lab-history')).toContainText(title);
   await expect(page.locator('#cover-session')).toContainText('1 из');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -161,4 +161,127 @@ test('карта различает пройденный, текущий и за
   await expect(current).toContainText('Ты здесь');
   await expect(current.locator('.map-next-title')).toContainText('Дальше');
   await expect(page.locator('.map-stop.is-locked svg').first()).toBeVisible();
+});
+
+test('маршрут 9 класса независим от прогресса и сборников других классов', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/#learning-dashboard`);
+  const map = page.locator('#learning-dashboard');
+  await map.locator('[data-grade="9"]').click();
+  await expect(map.locator('.map-track')).toContainText('Движение и законы Ньютона');
+  await expect(map.locator('.map-track')).toContainText('Атом и ядро');
+  await map.getByRole('button', { name: 'Продолжить обучение' }).click();
+  await expect(map.locator('.map-lesson h1')).toHaveText('Ускорение и график скорости');
+  await map.locator('[data-theory-done]').click();
+  await expect(map.locator('.map-lesson-success')).toBeVisible();
+  await page.reload();
+  await expect(map.locator('.map-track .map-next-title')).toContainText('Законы Ньютона');
+  await map.locator('[data-screen="search"]').click();
+  await expect(map).toContainText('Для 9 класса пока нет сборника');
+  await map.locator('[data-grade="8"]').click();
+  await map.locator('#map-search-input').fill('1.2');
+  await expect(map.locator('#map-search-results')).toContainText('железный котелок');
+  await map.locator('[data-grade="7"]').click();
+  await map.locator('#map-search-input').fill('2.10');
+  await expect(map.locator('#map-search-results .problem-source img')).toHaveAttribute('src', /problem-pages/);
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem('barskov-learning-map-v1')));
+  expect(local.done).toContain('grade9:kinematics:acceleration');
+});
+
+test('аккаунт доступен с клавиатуры и возвращает фокус после закрытия', async ({ page }) => {
+  await page.goto(origin);
+  const open = page.getByRole('button', { name: 'Аккаунт' });
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Практикум' });
+  await expect(dialog.locator('#pro-auth-email')).toBeVisible();
+  await expect(dialog.locator('.pro-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator('#pro-backup-now')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+});
+
+test('облачный кабинет: регистрация, вход, синхронизация и восстановление копии', async ({ page }) => {
+  // Mock the SDK boundary so this test never creates users or writes to the live project.
+  await page.addInitScript(() => {
+    const session = { user: { id: 'test-student', email: 'learner@example.test' } };
+    let onAuth, remote = null;
+    const backups = [];
+    window.supabase = { createClient: () => ({
+      auth: {
+        getSession: async () => ({ data: { session: null } }),
+        onAuthStateChange(fn) { onAuth = fn; return { data: { subscription: { unsubscribe() {} } } }; },
+        signUp: async ({ email }) => ({ data: { session: null, user: { email } } }),
+        async signInWithPassword() { onAuth('SIGNED_IN', session); return { data: { session } }; },
+        async signOut() { onAuth('SIGNED_OUT', null); return {}; }
+      },
+      channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+      removeChannel() {},
+      from(table) {
+        let id;
+        return {
+          select() { return this; },
+          eq(key, value) { if (key === 'id') id = value; return this; },
+          order() { return this; },
+          async maybeSingle() { return { data: remote }; },
+          async limit() { return { data: [...backups].reverse() }; },
+          async single() { return { data: backups.find(row => row.id === id) }; },
+          async upsert(row) {
+            if (table !== 'user_data') throw new Error(table);
+            remote = structuredClone(row);
+            return {};
+          },
+          async insert(row) {
+            if (table !== 'user_data_backups') throw new Error(table);
+            backups.push({ ...structuredClone(row), id: String(backups.length + 1), created_at: new Date().toISOString() });
+            return {};
+          }
+        };
+      }
+    }) };
+  });
+  await page.goto(origin);
+  await page.getByRole('button', { name: 'Аккаунт' }).click();
+  const status = page.locator('#pro-cloud-status');
+  await expect(status).toContainText('Supabase подключён');
+  await page.locator('#pro-auth-email').fill('learner@example.test');
+  await page.locator('#pro-auth-password').fill('test-snapshot-password');
+  await page.locator('#pro-signup').click();
+  await expect(status).toContainText('Подтверди email');
+  await page.locator('#pro-signin').click();
+  await expect(status).toContainText('Облако синхронизировано');
+  await page.locator('#pro-backup-now').click();
+  await expect(page.locator('[data-backup-restore]')).toHaveCount(1);
+  const download = page.waitForEvent('download');
+  await page.locator('[data-backup-download]').click();
+  expect((await download).suggestedFilename()).toMatch(/\.json$/);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-backup-restore]').click();
+  await expect(status).toContainText('Прогресс восстановлен');
+  await expect(page.locator('[data-backup-restore]')).toHaveCount(2);
+  await page.locator('#pro-signout').click();
+  await expect(status).toContainText('Вы вышли');
+  await expect(page.locator('[data-backup-restore]')).toHaveCount(0);
+});
+
+test('Академия и PRO открывают все разделы из общей навигации', async ({ page }) => {
+  await page.goto(origin);
+  await page.locator('#academy-entry #ba-launch').click();
+  for (const [tab, content] of [
+    ['sim', '#v0'], ['models', '.svgbox'], ['formulas', '#formula-search'],
+    ['bank', '#book-search'], ['daily', '#ba-content .card'], ['profile', '#ba-content .stat-grid']
+  ]) {
+    await page.locator(`#ba-tabs [data-t="${tab}"]`).click();
+    await expect(page.locator(content).first()).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Аккаунт' }).click();
+  for (const [tab, content] of [
+    ['3d', '#pro-model'], ['labs', '#pro-lab'], ['student', '#pro-content .pro-card'], ['audit', '#pro-content .pro-card']
+  ]) {
+    await page.locator(`.pro-tabs [data-t="${tab}"]`).click();
+    await expect(page.locator(content).first()).toBeVisible();
+  }
 });

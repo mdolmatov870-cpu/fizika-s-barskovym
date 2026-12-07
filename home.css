@@ -62,16 +62,6 @@ body>main #logoutBtn{display:none}
 body>main .panel{border:1px solid #e0e5df;border-radius:12px;background:#fff;padding:clamp(20px,3vw,34px);box-shadow:none;margin:20px 0;color:#172333}
 body>main .panel h2{font-size:24px;letter-spacing:-.04em}body>main .eyebrow{color:#3160d4}body>main .mascot{background:#f3f6f0;border:1px solid #e2eae0;border-radius:10px}
 body>main .unit{border:1px solid #e1e8e4;border-radius:9px;background:#fff;overflow:hidden;margin-top:12px}body>main .unit-icon{border-radius:9px;background:#edf2fa}body>main .unit .btn{width:auto;min-width:180px}body>main .btn{border:0;border-radius:7px;background:#2452ce;color:#fff;box-shadow:none;font-weight:800}body>main .btn.secondary{background:#e9eef6;color:#203248;border:1px solid #d7e0e9}body>main .btn:hover{filter:brightness(.94)}body>main .progress i{background:#2958d6}
-#ba-panel,.pro-panel,#bp-panel{border-radius:14px!important;box-shadow:0 25px 80px #06142655!important}
-#ba-panel,.pro-panel{background:#f5f6f1!important;border:1px solid #dce3db!important;color:#172333!important}
-#ba-panel .card,.pro-card{border-radius:10px!important;box-shadow:none!important;border:1px solid #e0e6df!important}
-#ba-panel button,.pro-panel button{border-radius:7px!important;box-shadow:none!important}
-#ba-panel .circuit-part button{display:inline-grid;place-items:center;min-width:24px;width:24px;height:24px;padding:0!important;border:0!important;border-radius:50%!important;background:#d84d4d!important;color:#fff!important;font-size:17px;line-height:1}
-#ba-panel .circuit-board{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
-#ba-panel .circuit-board svg{min-width:460px;max-width:none;width:100%}
-@media(max-width:650px){#ba-panel .circuit-board:before{content:'Прокрути схему вправо →';display:block;color:#617083;font-size:12px;padding:3px 0 8px}}
-#ba-tabs,#bp-tabs,.pro-tabs{gap:7px!important}
-
 body>main,body>header {max-width:1220px;width:91%;padding-inline:0}
 body>main .btn,body>main .progress i {background:#17483d}
 body>main .tabs button.active {color:#17483d;background:#e4ecdf}

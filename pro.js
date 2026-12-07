@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 const KEY='barskov_pro_v1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
 let data=Object.assign({student:{name:'',grade:'8',goal:'Олимпиада'},classes:[],experiments:[],assignments:[],completed:[]},load());
 let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudPending=false,cloudWriteStamp=0,cloudTimer=0,cloudChannel=null,authSubscription=null;
+let refreshAccountBackups = null;
 function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1')}}
 function applySnapshot(x){if(!x)return;if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);localStorage.setItem(KEY,JSON.stringify(data))}
 function save(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));if(cloudClient&&cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}}
@@ -45,6 +46,7 @@ async function initCloud(){
   if(sessionData.session){const refreshed=await cloudClient.auth.refreshSession();if(!refreshed.error&&refreshed.data.session)sessionData.session=refreshed.data.session}
   cloudUser=sessionData.session?.user||null;
   cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Supabase подключён · войди или зарегистрируйся';
+  showCloudStatus();
   if(cloudUser){await syncCloud(false);watchCloud()}
   if(authSubscription)authSubscription.unsubscribe();
   const authResult=cloudClient.auth.onAuthStateChange((event,session)=>{
@@ -52,9 +54,10 @@ async function initCloud(){
    cloudStatus=cloudUser?'Вход выполнен: '+cloudUser.email:'Вы не вошли';
    if(cloudUser){setTimeout(()=>{syncCloud(false);watchCloud()},0)}else if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
    showCloudStatus();
+   setTimeout(() => refreshAccountBackups?.(), 0);
   });
   authSubscription=authResult.data.subscription;
- }catch(e){cloudStatus='Не удалось подключить Supabase: '+(e.message||e);console.error(e)}
+ }catch(e){cloudStatus='Не удалось подключить Supabase: '+(e.message||e);showCloudStatus();console.error(e)}
 }
 function watchCloud(){
  if(!cloudClient||!cloudUser)return;
@@ -115,9 +118,12 @@ function initAccount(){
  $('#pro-sync').onclick=()=>syncCloud(false);
  const backupStatus=$('#pro-backup-status'),backupList=$('#pro-backups');
  async function loadBackups(){
-  if(!cloudUser){backupStatus.textContent='Войди в аккаунт, чтобы управлять резервными копиями.';backupList.innerHTML='';return}
+  if (!backupStatus.isConnected) return;
+  const userId = cloudUser?.id;
+  if(!userId){backupStatus.textContent='Войди в аккаунт, чтобы управлять резервными копиями.';backupList.innerHTML='';return}
   backupStatus.textContent='Загружаю резервные копии…';
-  const {data:rows,error}=await cloudClient.from('user_data_backups').select('id,source,created_at').eq('user_id',cloudUser.id).order('created_at',{ascending:false}).limit(30);
+  const {data:rows,error}=await cloudClient.from('user_data_backups').select('id,source,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(30);
+  if (cloudUser?.id !== userId || !backupStatus.isConnected) return;
   if(error){backupStatus.textContent='Не удалось загрузить копии: '+error.message;return}
   backupStatus.textContent=rows.length?'Найдено копий: '+rows.length:'Копий пока нет. Создай первую вручную.';
   backupList.innerHTML=rows.map(row=>'<div class="pro-readout"><b>'+new Date(row.created_at).toLocaleString('ru-RU')+'</b> · '+(row.source==='manual'?'Ручная копия':'Автоматическая копия')+'<div class="pro-actions"><button class="pro-btn alt" data-backup-download="'+row.id+'">Скачать</button><button class="pro-btn alt" data-backup-restore="'+row.id+'">Восстановить</button></div></div>').join('');
@@ -149,6 +155,7 @@ function initAccount(){
   backupStatus.textContent='Резервная копия создана.';
   loadBackups();
  };
+ refreshAccountBackups = loadBackups;
  loadBackups();
  showCloudStatus();
 }
