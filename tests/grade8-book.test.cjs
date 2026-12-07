@@ -39,9 +39,9 @@ test('заголовки электрических подразделов не 
 
 test('сверенные условия связаны с точными страницами', () => {
   const corrections = JSON.parse(fs.readFileSync(path.join(root, 'grade8/verified-conditions.json'), 'utf8'));
-  assert.ok(Object.keys(corrections).length >= 43);
+  assert.ok(Object.keys(corrections).length >= 78);
   assert.equal(tasks.filter(task => task.page_estimated).length, 0);
-  for (let number = 1; number <= 35; number++) assert.ok(corrections[`1.${number}`], `1.${number}`);
+  for (let number = 1; number <= 70; number++) assert.ok(corrections[`1.${number}`], `1.${number}`);
   for (const [id, correction] of Object.entries(corrections)) {
     const task = tasks.find(item => item.id === id);
     assert.equal(task.page, correction.page, id);

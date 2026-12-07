@@ -19,6 +19,10 @@ test('карта и точное условие задачи 8 класса', as
   await page.locator('#map-search-input').fill('1.30');
   await expect(task).toHaveCount(1);
   await expect(task.locator('details.problem-source img')).toHaveCount(2);
+  await page.locator('#map-search-input').fill('1.39');
+  await expect(task).toContainText('Q, Дж: 440; 195; 40');
+  await page.locator('#map-search-input').fill('1.53');
+  await expect(task.locator('details.problem-source img')).toHaveCount(2);
 });
 
 test('сомнительное условие 7 класса показывает скан', async ({ page }) => {
