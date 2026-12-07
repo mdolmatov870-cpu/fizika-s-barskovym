@@ -36,3 +36,22 @@ test('заголовки электрических подразделов не 
   assert.equal(last.page, 144);
   assert.equal(last.page_estimated, false);
 });
+
+test('сверенные условия связаны с точными страницами', () => {
+  const corrections = JSON.parse(fs.readFileSync(path.join(root, 'grade8/verified-conditions.json'), 'utf8'));
+  assert.ok(Object.keys(corrections).length >= 12);
+  assert.equal(tasks.filter(task => task.page_estimated).length, 0);
+  for (const [id, correction] of Object.entries(corrections)) {
+    const task = tasks.find(item => item.id === id);
+    assert.equal(task.page, correction.page, id);
+    assert.equal(task.side, correction.side, id);
+    assert.equal(task.text, correction.text, id);
+    assert.equal(task.verified_statement, true, id);
+  }
+});
+
+test('OCR с явными разделителями колонок не показывается как готовое условие', () => {
+  for (const task of tasks) {
+    if (task.text.includes('|') && !task.verified_statement) assert.equal(task.recognized, false, task.id);
+  }
+});

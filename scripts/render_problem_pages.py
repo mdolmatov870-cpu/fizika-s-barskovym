@@ -21,9 +21,10 @@ def needs_review(task):
     if task['id'] in verified:
         return False
     text = task['text']
-    return task.get('recognized') is False or (task.get('figure') and (
-        len(text) > 500 and re.search(r'\bРис\.\s*\d+[.,]\d+', text)
-        or re.search(r'[|#©№$^]', text)))
+    return (task.get('recognized') is False or re.search(r'[|#©$^]', text)
+            or (task.get('figure') and (
+                len(text) > 500 and re.search(r'\bРис\.\s*\d+[.,]\d+', text)
+                or '№' in text)))
 
 pages = sorted({task['page'] for task in tasks if needs_review(task)})
 OUT.mkdir(exist_ok=True)

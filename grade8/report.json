@@ -1,7 +1,7 @@
 {
   "tasks": 997,
-  "recognized": 636,
-  "page_estimated": 8,
+  "recognized": 595,
+  "page_estimated": 0,
   "chapters": {
     "1": 289,
     "2": 467,
@@ -9,5 +9,6 @@
   },
   "source": "Замятнин_8_класс.pdf",
   "note": "Estimated pages and OCR require comparison with the scan; no answers are bound automatically.",
-  "second_pass_located": 382
+  "second_pass_located": 382,
+  "verified_statements": 12
 }
