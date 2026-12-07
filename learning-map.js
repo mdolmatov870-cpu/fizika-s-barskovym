@@ -81,6 +81,14 @@
     try { await window.__barskovEnsureTaskbook?.(); } catch { return; }
     root.querySelectorAll('[data-favorite-link]').forEach(el => { const task = window.__barskovTaskbook7?.find(t => t.id === el.dataset.favoriteLink); el.innerHTML = task ? `<a href="books/fizika-7-zamyatnin.pdf#page=${task.page}" target="_blank" rel="noopener">${safe(task.text.slice(0,95))}… ↗</a>` : 'Номер не найден в сборнике'; });
   };
+  const attachHints = (container, task, lesson, beforeSelector) => {
+    if (!window.BarskovTaskHints) return;
+    const holder = document.createElement('div');
+    holder.innerHTML = window.BarskovTaskHints.render(task, lesson);
+    const hints = holder.firstElementChild;
+    const anchor = container.querySelector(beforeSelector);
+    if (anchor) anchor.before(hints); else container.append(hints);
+  };
   const searchResults = () => {
     const area = root.querySelector('#map-search-results'); if (!area) return;
     const query = root.querySelector('#map-search-input').value.trim().toLowerCase();
@@ -88,16 +96,18 @@
       const exactNumber=/^[123]\.\d{1,3}$/.test(query);
       const matches=(grade8Tasks||[]).filter(task=>!query||(exactNumber?task.id===query:(task.id+' '+task.text+' '+task.topic).toLowerCase().includes(query))).slice(0,40);
       area.innerHTML=matches.length?matches.map(task=>`<article class="map-search-result"><div><strong>${safe(task.id)}</strong><span>${safe(task.topic)}</span></div><p>${safe(task.recognized===false?'Условие смотри на скане ниже.':task.text)}</p>${task.verified_statement?'':task.recognized?'<p class="ocr-warning">Текст распознан автоматически. Сверь формулы и числа со сканом.</p>':''}<details class="problem-source"${exactNumber?' open':''}><summary>Условие и рисунок из книги <span aria-hidden="true">⌄</span></summary>${task.images.slice(0,3).map(path=>`<img src="${safe(path)}" loading="lazy" alt="Страница задачи ${safe(task.id)}">`).join('')}</details><p class="muted">Автоматическая проверка ответа пока недоступна.</p></article>`).join(''):'<p class="map-empty">Ничего не найдено.</p>';
+      matches.forEach((task, i) => attachHints(area.querySelectorAll('.map-search-result')[i], task, null, 'p.muted'));
       return;
     }
     const exactBookNumber=/^\d+\.\d+$/.test(query);
     const matches = (window.__barskovTaskbook7 || []).filter(task => !query || (exactBookNumber?task.id===query:(task.id + ' ' + task.text + ' ' + task.topic).toLowerCase().includes(query))).slice(0,40);
     area.innerHTML = matches.length ? matches.map(task => `<article class="map-search-result"><div><strong>${safe(task.id)}</strong><span>${safe(task.topic)}</span></div><p>${safe(task.statementNeedsReview?'Текст условия требует сверки. Открой скан страницы сборника ниже.':task.text)}</p>${task.statementNeedsReview?'<p class="ocr-warning">Распознавание этой задачи требует проверки. Сверь условие и обозначения с оригиналом книги.</p>':''}${window.BarskovAnswerCheck.renderForm(task)}<details class="answer-reveal"><summary>Показать ответ и решение <span aria-hidden="true">⌄</span></summary><div class="answer-reveal-body"><p class="muted">Распознанный текст; формулы и числа можно сверить со сканом ниже.</p>${task.answerText ? `<p class="answer-text">${safe(task.answerText)}</p>` : '<p>Текст ответа не удалось надёжно распознать.</p>'}<details class="answer-scan"><summary>Сверить со страницей книги</summary><div class="answer-scan-scroll"><img src="answers/${task.answerImagePage}.webp" alt="Страница ${task.answerImagePage} с ответом к задаче ${safe(task.id)}" loading="lazy">${task.answerImagePageAlt ? '<img src="answers/' + task.answerImagePageAlt + '.webp" alt="Соседняя страница ключа" loading="lazy">' : ''}</div></details></div></details><a href="books/fizika-7-zamyatnin.pdf#page=${task.page}" target="_blank" rel="noopener">Условие и рисунок ↗</a></article>`).join('') : '<p class="map-empty">Ничего не найдено.</p>';
     matches.forEach((task,i)=>{if(!task.statementNeedsReview)return;const article=area.querySelectorAll('.map-search-result')[i];const preview=document.createElement('details');preview.className='problem-source';preview.open=true;preview.innerHTML=`<summary>Читать условие на скане <span aria-hidden="true">⌄</span></summary><img src="problem-pages/${task.page}.webp" loading="lazy" alt="Страница ${task.originalPage} сборника с задачей ${safe(task.id)}">`;article.querySelector('form.answer-check')?.before(preview)});
+    matches.forEach((task, i) => attachHints(area.querySelectorAll('.map-search-result')[i], task, null, '.answer-reveal'));
   };
   const loadGrade8 = async () => {
     if (grade8Tasks) return grade8Tasks;
-    const response=await fetch(new URL('grade8/tasks.json?v=grade8-5',document.baseURI));
+    const response=await fetch(new URL('grade8/tasks.json?v=grade8-6',document.baseURI));
     if(!response.ok) throw new Error('Сборник 8 класса недоступен');
     grade8Tasks=await response.json();
     return grade8Tasks;
@@ -133,6 +143,7 @@
       const source=section.grade==='8'?`<details class="problem-source" open><summary>Страница сборника с задачей ${safe(task.id)}</summary>${task.images.slice(0,2).map(path=>`<img src="${safe(path)}" loading="lazy" alt="Страница задачи ${safe(task.id)}">`).join('')}</details>`:task.statementNeedsReview?`<details class="problem-source" open><summary>Условие и рисунок на скане</summary><img src="problem-pages/${task.page}.webp" loading="lazy" alt="Задача ${safe(task.id)} на странице книги"></details>`:`<a href="books/fizika-7-zamyatnin.pdf#page=${task.page}" target="_blank" rel="noopener">Открыть рисунок и страницу книги ↗</a>`;
       const check=section.grade==='7'&&task.checkType?window.BarskovAnswerCheck.renderForm(task):`<button type="button" class="map-primary" data-solved="${item.key}">${activity.task?'✓ Задача решена':'Я решил(а) задачу'}</button><p class="muted">${section.grade==='8'?'Ответ для автоматической проверки ещё не привязан к этой задаче.':'Для этой задачи автоматическая проверка пока недоступна.'}</p>`;
       target.innerHTML=`<p class="map-task-id">ЗАДАЧА ${safe(task.id)} · ${safe(task.topic)}</p><p>${safe(section.grade==='8'&&task.recognized===false?'Условие смотри на скане ниже.':task.statementNeedsReview?'Условие смотри на скане ниже.':task.text)}</p>${section.grade==='8'&&!task.verified_statement&&task.recognized?'<p class="ocr-warning">Текст распознан автоматически. Числа, формулы и рисунки сверяй со сканом.</p>':''}${source}${check}`;
+      attachHints(target, task, lesson, 'form.answer-check, button[data-solved]');
     } catch { if(activeLesson?.key===item.key)target.textContent='Не удалось загрузить задачу. Обнови страницу и попробуй снова.'; }
   };
   const hydrateSearch = async () => { try { if(state.grade==='8')await loadGrade8();else await window.__barskovEnsureTaskbook?.(); searchResults(); } catch { const area = root.querySelector('#map-search-results'); if (area) area.textContent = 'Не удалось загрузить задачи. Обнови страницу.'; } };
@@ -145,6 +156,7 @@
   document.addEventListener('barskov:answer-correct',event=>{if(activeLesson&&event.detail?.id===activeTaskId)finishActivity(activeLesson.key,'task')});
   root.addEventListener('click', event => {
     const target = event.target.closest('button'); if (!target) return;
+    if ('showHint' in target.dataset) { const panel=target.closest('.map-hints'); const next=panel?.querySelector('.map-hint-step[hidden]'); if(!next)return; next.hidden=false; const remaining=panel.querySelectorAll('.map-hint-step[hidden]').length; if(remaining)target.textContent=`Показать подсказку ${3-remaining+1} из 3`; else target.remove(); return; }
     if (target.dataset.grade) { state.grade=target.dataset.grade; activeSection=null;activeLesson=null; save(); const value=app();value.profile={...(value.profile||{}),grade:state.grade};localStorage.setItem(APP_KEY,JSON.stringify(value));render(); }
     else if (target.dataset.screen) { screen = target.dataset.screen; activeSection = null; activeLesson=null;render(); root.scrollIntoView({ behavior: 'smooth' }); }
     else if (target.dataset.backSection) { activeLesson=null;activeSection=sections.find(s=>s.id===target.dataset.backSection);render(); }

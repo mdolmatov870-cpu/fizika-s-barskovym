@@ -26,7 +26,7 @@
       } finally { clearTimeout(timeout); }
     };
     try {
-      const [hero, ...chunks] = await Promise.all(['home.html?v=grade8-1', ...[1, 2, 3, 4].map(n => 'v5-parts/part-0' + n + '.txt?v=answers6')].map(get));
+      const [hero, ...chunks] = await Promise.all(['home.html?v=mentor-1', ...[1, 2, 3, 4].map(n => 'v5-parts/part-0' + n + '.txt?v=answers6')].map(get));
       const binary = atob(chunks.map(x => x.trim()).join(''));
       const compressed = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) compressed[i] = binary.charCodeAt(i);
@@ -40,7 +40,7 @@
       page = page.replace('let xp=120,hearts=5,streak=3,', 'let xp=0,hearts=5,streak=0,');
       page = page.replace("const arr=[{name:appData.profile.name||'Ученик',xp:xp},{name:'Физик-исследователь',xp:980},{name:'Мастер формул',xp:760},{name:'Любитель экспериментов',xp:520}]", "const arr=[{name:appData.profile.name||'Ученик',xp:xp}]");
       const head = page.toLowerCase().indexOf('</head>');
-      const meta = '<meta name="description" content="Интерактивная физика для 7–9 классов: уроки, задачи и эксперименты."><link rel="canonical" href="https://mdolmatov870-cpu.github.io/fizika-s-barskovym/"><link rel="stylesheet" href="' + new URL('home.css?v=2', base).href + '"><link rel="stylesheet" href="' + new URL('learning-map.css?v=grade8-1', base).href + '">';
+      const meta = '<meta name="description" content="Интерактивная физика для 7–9 классов: уроки, задачи и эксперименты."><link rel="canonical" href="https://mdolmatov870-cpu.github.io/fizika-s-barskovym/"><link rel="stylesheet" href="' + new URL('home.css?v=2', base).href + '"><link rel="stylesheet" href="' + new URL('learning-map.css?v=mentor-1', base).href + '">';
       if (head < 0) throw new Error('Не найдена структура страницы');
       page = page.slice(0, head) + meta + page.slice(head);
       const bodyOpen = /<body[^>]*>/i.exec(page);
@@ -49,7 +49,7 @@
       const bodyEnd = page.toLowerCase().lastIndexOf('</body>');
       if (bodyEnd < 0) throw new Error('Не найдена структура страницы');
       const script = path => '<script src="' + new URL(path, base).href + '"></scr' + 'ipt>';
-      const scripts = ['task-page-fixes.js?v=1','answer-check.js?v=answers14','academy.js?v=answers15','supabase-config.js?v=pro4','pro.js?v=tasks4','home.js?v=2','learning-map.js?v=grade8-5'].map(script).join('');
+      const scripts = ['task-page-fixes.js?v=1','answer-check.js?v=answers14','academy.js?v=answers15','supabase-config.js?v=pro4','pro.js?v=tasks4','home.js?v=2','task-hints.js?v=1','learning-map.js?v=grade8-6'].map(script).join('');
       page = page.slice(0, bodyEnd) + scripts + page.slice(bodyEnd);
       document.open(); document.write(page); document.close();
     } catch (error) {
