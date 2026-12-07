@@ -204,3 +204,105 @@ html body {background:var(--lab-bg)!important;color:var(--lab-text)}
   }
   #ba-shade #ba-panel .grid {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Put the next lesson before the cover artwork in the reading order. */
+.cover-body {grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);padding-top:18px}
+.site-cover {padding-bottom:clamp(22px,4vw,48px)}
+.cover-copy {padding:16px 0}
+.cover-copy h1 {font-size:clamp(46px,6vw,82px)!important}
+.cover-copy h1 em {white-space:nowrap}
+.cover-copy>p:not(.cover-label) {margin:14px 0 17px}
+.cover-label {margin-bottom:10px}
+.cover-session {
+  display:flex;align-items:center;justify-content:space-between;gap:12px 20px;
+  max-width:540px;padding:12px 15px;margin-bottom:12px;
+  border:1px solid #49668c;border-radius:10px;background:#102039;
+}
+.cover-session[hidden],#mentor-tip[hidden] {display:none}
+.cover-session>div {display:grid;gap:4px;min-width:0}
+.cover-session>div:last-child {width:clamp(88px,24%,120px);flex:none}
+.cover-session small,.cover-session span {color:var(--lab-muted);font-size:11px}
+.cover-session strong {color:var(--lab-text);font-size:clamp(14px,1.45vw,18px);overflow-wrap:anywhere}
+.cover-session progress {width:100%;height:7px;accent-color:var(--lab-cyan)}
+.cover-cta {padding:12px 17px}
+.cover-visual {min-height:290px}
+.site-cover .cover-person {width:min(70%,245px)}
+.site-cover .cover-person img {height:175px;max-width:100%;object-position:center 25%}
+#mentor-tip {font-size:12px;color:var(--lab-text);line-height:1.4;margin:4px 0 0}
+.lab-brief {grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* A segment leaves every station, so the finished route grows with progress. */
+.map-track:before {content:none}
+.map-stop {--track-y:80px;--track-x:50%;--track-color:#456188}
+.map-stop:after {
+  content:"";position:absolute;left:var(--track-x);top:var(--track-y);
+  width:6px;height:100%;transform:translateX(-50%);background:var(--track-color);pointer-events:none;
+}
+.map-stop:last-child:after {content:none}
+.map-stop.is-done {--track-color:var(--lab-cyan)}
+.map-stop.is-done:before,.map-stop.is-current:before {background:var(--lab-cyan)}
+.map-stop.is-done .map-node {background:#164847;border-color:#1d625d;color:var(--lab-cyan)}
+.map-node svg {display:block;width:28px;height:28px;margin:auto}
+.map-stop.is-current .map-stop-kicker,.map-stop.is-done .map-stop-kicker {color:var(--lab-cyan)}
+.map-stop-copy .map-next-title {color:var(--lab-text);font-size:12px;font-weight:650;line-height:1.35}
+
+.pro-experiment-grid {
+  display:grid;gap:12px;align-items:start;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  grid-template-areas:"controls model" "readout model";
+}
+.pro-experiment-controls {grid-area:controls}
+.pro-experiment-model {grid-area:model}
+.pro-experiment-readout {grid-area:readout}
+.pro-experiment-series {margin-top:12px}
+.pro-protocol details {margin:0}
+.pro-experiment-controls #pro-lab-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pro-experiment-controls #pro-lab-inputs label {min-width:0}
+.pro-experiment-controls #pro-lab-inputs small {display:block;line-height:1.3}
+.pro-experiment-readout .pro-actions {margin-top:8px}
+@media(max-width:760px) {
+  .site-cover {padding-bottom:20px}
+  .cover-body {grid-template-columns:1fr;padding-top:8px}
+  .cover-copy {padding:10px 0 0}
+  .cover-copy h1 {font-size:clamp(35px,8.5vw,56px)!important}
+  .cover-actions {gap:8px 14px}
+  .cover-visual {min-height:0;max-height:none;justify-items:stretch;background:none}
+  .cover-visual :is(.cover-equation,.cover-orbit,.cover-wave) {display:none}
+  .site-cover .cover-person {display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px;box-shadow:none}
+  .site-cover .cover-person img {width:48px;height:52px;flex:none}
+  .site-cover .cover-person figcaption {padding:0;gap:0}
+  .lab-brief {margin-top:12px}
+  .map-stop {--track-x:50px;--track-y:60px}
+  .map-stop:before,.map-stop.stop-right:before {content:none}
+}
+@media(max-width:600px) {
+  .pro-experiment-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "model" "readout";gap:8px}
+  .pro-experiment-model #pro-lab-sim {margin:5px 0}
+  .pro-experiment-model #pro-lab-sim svg {max-height:125px}
+  .pro-experiment-controls #pro-lab-inputs input {margin-bottom:4px}
+}
+
+/* These rules also override the embedded course’s legacy important colors. */
+#ba-shade #ba-panel,.pro-shade .pro-panel {
+  background:var(--lab-panel)!important;color:var(--lab-text)!important;border-color:var(--lab-line)!important;
+}
+#ba-shade #ba-panel :is(input,select),.pro-shade .pro-panel :is(input,select,textarea) {
+  background:#0b192c!important;color:var(--lab-text)!important;
+}
+.pro-shade .pro-panel .pro-head h2 {font:800 clamp(21px,4vw,30px)/1.2 "Segoe UI",sans-serif!important;letter-spacing:-.02em}
+.pro-shade .pro-panel .pro-protocol {margin:12px 0}
+@media(max-width:600px) {
+  .pro-shade .pro-panel .pro-head {padding-bottom:8px}
+  .pro-shade .pro-panel .pro-close {padding:8px 10px}
+  .pro-shade .pro-panel .pro-card {padding:10px}
+  .pro-shade .pro-panel .pro-experiment-controls :is(input,select) {padding:7px;margin:2px 0 6px}
+  .pro-shade .pro-panel .pro-experiment-grid h3 {font-size:15px!important;margin-bottom:5px}
+}
+
+#ba-shade #ba-head,.pro-shade .pro-panel .pro-head {
+  background:var(--lab-panel)!important;color:var(--lab-text)!important;
+}
+.cover-session progress {appearance:none;border:0;border-radius:20px;background:#365479}
+.cover-session progress::-webkit-progress-bar {border-radius:20px;background:#365479}
+.cover-session progress::-webkit-progress-value {border-radius:20px;background:var(--lab-cyan)}
+.cover-session progress::-moz-progress-bar {border-radius:20px;background:var(--lab-cyan)}

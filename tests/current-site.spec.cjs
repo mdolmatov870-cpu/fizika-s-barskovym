@@ -61,6 +61,8 @@ test('титульная страница ведёт к уроку, а каби�
   });
   await page.goto(origin);
   await expect(page.locator('#cover-title')).toContainText('с Барсковым');
+  await expect(page.locator('#cover-session')).toBeInViewport({ratio: 1});
+  await expect(page.locator('.cover-cta')).toBeInViewport({ratio: 1});
   await expect(page.locator('#lab-brief')).toContainText('Пройди один урок');
   await page.locator('.cover-cta').click();
   await expect(page.locator('.map-lesson h1')).toBeVisible();
@@ -71,7 +73,7 @@ test('титульная страница ведёт к уроку, а каби�
   await page.reload();
   await page.locator('.cover-top [data-route="progress"]').click();
   await expect(page.locator('.lab-history')).toContainText(title);
-  await expect(page.locator('#lab-brief')).toContainText('1 из');
+  await expect(page.locator('#cover-session')).toContainText('1 из');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -114,9 +116,17 @@ test('конструктор цепей рассчитывает три соед
 });
 
 test('лаборатория строит график измерений и меняет изображение при переходе через фокус', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin);
   await page.locator('#pro-entry .pro-launch').click();
   await expect(page.locator('#pro-protocol')).toContainText('При постоянном сопротивлении');
+  expect(await page.locator('.pro-lab-workspace').evaluate(workspace => {
+    const top = selector => workspace.querySelector(selector).getBoundingClientRect().top;
+    return top('#pro-lab-inputs') < top('#pro-lab-sim') &&
+      top('#pro-lab-sim') < top('#pro-lab-result') &&
+      top('#pro-lab-result') < top('#pro-measure') &&
+      top('#pro-measure') < top('.pro-experiment-series');
+  })).toBe(true);
   await expect(page.locator('#pro-graph')).toBeHidden();
   await page.locator('#pro-measure').click();
   const voltage = page.locator('#pro-lab-inputs input').first();
@@ -135,4 +145,20 @@ test('лаборатория строит график измерений и м�
   await expect(page.locator('#pro-lab-sim')).toContainText('Предмет в фокусе');
   await distance.fill('5');
   await expect(page.locator('#pro-lab-sim')).toContainText('Виртуальное изображение');
+});
+
+test('карта различает пройденный, текущий и закрытый этапы', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('barskov-learning-map-v1', JSON.stringify({
+      grade: '8', done: ['thermo:1:0', 'thermo:1:1'], favorites: [],
+      migrated: true, gradeMigrated: true
+    }));
+  });
+  await page.goto(`${origin}/#learning-dashboard`);
+  await expect(page.locator('.map-stop.is-done [data-section="thermo"].map-node')).toHaveText('✓');
+  const current = page.locator('.map-stop.is-current');
+  await expect(current.locator('[aria-current="step"]')).toHaveAttribute('data-section', 'molecular');
+  await expect(current).toContainText('Ты здесь');
+  await expect(current.locator('.map-next-title')).toContainText('Дальше');
+  await expect(page.locator('.map-stop.is-locked svg').first()).toBeVisible();
 });

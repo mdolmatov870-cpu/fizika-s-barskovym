@@ -60,10 +60,21 @@
     const upcoming = next();
     const today = recent().some(item => dateLabel(new Date(state.finishedAt[item.key])) === dateLabel(new Date()));
     const mastery = completed();
+    const session = document.getElementById('cover-session');
+    const tip = document.getElementById('mentor-tip');
+    if (session) {
+      session.hidden = false;
+      session.innerHTML = `<div><small>${state.grade} КЛАСС · СЛЕДУЮЩИЙ УРОК</small><strong>${safe(upcoming.module?.title || 'Маршрут завершён')}</strong></div>
+        <div><span>${mastery} из ${total()} уроков</span><progress max="100" value="${percent(mastery,total())}" aria-label="Прогресс класса"></progress></div>`;
+    }
+    if (tip) {
+      tip.hidden = false;
+      tip.textContent = !upcoming.module ? 'Повтори тему, которая далась сложнее всего.' :
+        upcoming.module.hasTasks ? 'Перед решением выпиши данные и проверь единицы.' :
+        'Попробуй объяснить формулу своими словами.';
+    }
     brief.hidden = false;
-    brief.innerHTML = `<div><small>СЛЕДУЮЩИЙ ШАГ · ${state.grade} КЛАСС</small><strong>${safe(upcoming.module?.title || 'Маршрут завершён')}</strong><a href="#learning-dashboard" data-route="continue">${upcoming.module ? 'К уроку' : 'К прогрессу'} →</a></div>
-      <div><small>ПРОГРЕСС</small><strong>${mastery} из ${total()} уроков</strong><progress max="100" value="${percent(mastery,total())}" aria-label="Прогресс класса"></progress></div>
-      <div><small>ЦЕЛЬ НА СЕГОДНЯ</small><strong>${today ? '✓ Выполнена' : 'Пройди один урок'}</strong><span>${today ? 'Урок завершён сегодня' : 'Урок засчитывается после практики, если в нём есть задача'}</span></div>
+    brief.innerHTML = `<div><small>ЦЕЛЬ НА СЕГОДНЯ</small><strong>${today ? '✓ Выполнена' : 'Пройди один урок'}</strong><span>${today ? 'Урок завершён сегодня' : 'Урок засчитывается после практики, если в нём есть задача'}</span></div>
       <div><small>ДОСТИЖЕНИЕ</small><strong>${!mastery ? 'Первый шаг впереди' : mastery===total() ? 'Весь маршрут' : mastery>=5 ? 'Пять уроков' : 'Первый шаг'}</strong><a href="#learning-dashboard" data-route="progress">Мой прогресс →</a></div>`;
   };
   const status = (section, index) => {
@@ -74,10 +85,24 @@
     return 'Доступен';
   };
   const nav = () => [['home','Главная','⌂'],['search','Поиск задач','⌕'],['progress','Мой прогресс','▥'],['favorites','Избранные задачи','☆'],['rating','Рейтинг','♛'],['settings','Настройки','⚙']].map(([id,label,icon]) => `<button type="button" class="map-nav-item ${screen === id ? 'selected' : ''}" data-screen="${id}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('');
-  const map = () => gradeSections().map((section, index) => {
-    const n = doneCount(section), count = modules(section).length, p = count ? Math.round(n / count * 100) : 0;
-    return `<div class="map-stop stop-${index % 2 ? 'right' : 'left'} ${section.id === current().id ? 'is-current' : ''} ${status(section,index) === 'Пока закрыт' ? 'is-locked' : ''}"><button type="button" class="map-node tone-${section.tone}" data-section="${section.id}" aria-label="${safe(section.name)}. ${n} из ${count} модулей. ${status(section,index)}"><span aria-hidden="true">${section.icon}</span></button><button type="button" class="map-stop-copy" data-section="${section.id}"><span class="map-stop-kicker">ЭТАП ${String(index + 1).padStart(2,'0')} · ${status(section,index)}</span><strong>${safe(section.name)}</strong><span>${n} из ${count} модулей</span><i class="map-meter"><i style="width:${p}%"></i></i></button></div>`;
-  }).join('');
+  const map = () => {
+    const upcoming = next();
+    return gradeSections().map((section, index) => {
+      const n = doneCount(section), count = modules(section).length;
+      const label = status(section,index);
+      const done = label === 'Завершён', locked = label === 'Пока закрыт';
+      const here = Boolean(upcoming.module && upcoming.section.id === section.id);
+      const icon = done ? '✓' : locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' : section.icon;
+      return `<div class="map-stop stop-${index % 2 ? 'right' : 'left'} ${here ? 'is-current' : ''} ${done ? 'is-done' : ''} ${locked ? 'is-locked' : ''}">
+        <button type="button" class="map-node tone-${section.tone}" data-section="${section.id}" ${here?'aria-current="step"':''} aria-label="${safe(section.name)}. ${n} из ${count} модулей. ${here?'Ты здесь. ':''}${label}"><span aria-hidden="true">${icon}</span></button>
+        <button type="button" class="map-stop-copy" data-section="${section.id}">
+          <span class="map-stop-kicker">${here ? '● Ты здесь' : label}</span><strong>${safe(section.name)}</strong>
+          <span>${n} из ${count} модулей</span>${here ? `<span class="map-next-title">Дальше · ${safe(upcoming.module.title)}</span>` : ''}
+          <i class="map-meter"><i style="width:${percent(n,count)}%"></i></i>
+        </button>
+      </div>`;
+    }).join('');
+  };
   const gradePicker = () => `<div class="map-grade-picker" role="group" aria-label="Выбери класс"><button type="button" data-grade="7" aria-pressed="${state.grade==='7'}" class="${state.grade==='7'?'selected':''}">7 класс <small>Механика и силы</small></button><button type="button" data-grade="8" aria-pressed="${state.grade==='8'}" class="${state.grade==='8'?'selected':''}">8 класс <small>Тепло, ток и свет</small></button></div>`;
   const home = () => { const upcoming = next(), count = total(), n = completed(); return `<div class="map-hero"><div><p class="map-eyebrow">ТВОЯ ТРАЕКТОРИЯ · ${state.grade} КЛАСС</p><h1>Путь к<br><em>открытиям.</em></h1><p>Проходи уроки по порядку, возвращайся к пройденному и следи за своим прогрессом.</p>${gradePicker()}</div><div class="map-hero-action"><span>СЛЕДУЮЩИЙ ШАГ · ${state.grade} КЛАСС</span><strong>${safe(upcoming.module?.title || 'Маршрут пройден')}</strong><button type="button" class="map-primary" data-action="continue">Продолжить обучение <span aria-hidden="true">↗</span></button></div></div><div class="map-columns"><section class="map-route" aria-labelledby="map-route-title"><div class="map-section-head"><div><p class="map-eyebrow">КАРТА ОБУЧЕНИЯ · ${state.grade} КЛАСС</p><h2 id="map-route-title">Твой маршрут</h2></div><span>${n} / ${count} модулей</span></div><div class="map-track">${map()}</div></section><aside class="map-insights"><div class="map-card map-progress-card"><p class="map-eyebrow">ЛИЧНЫЙ ПРОГРЕСС</p><div class="map-big-number">${count ? Math.round(n / count * 100) : 0}<span>%</span></div><div class="map-wide-meter"><i style="width:${count ? Math.round(n / count * 100) : 0}%"></i></div><p>Пройдено ${n} из ${count} модулей ${state.grade} класса</p><div class="map-divider"></div><small>СЕЙЧАС ИЗУЧАЕШЬ</small><strong>${safe(current().name)}</strong></div><div class="map-card"><p class="map-eyebrow">РЕКОМЕНДАЦИЯ</p><h3>${safe(upcoming.module?.title || 'Повтори пройденное')}</h3><p>${upcoming.module?.hasTasks ? 'Разбери теорию и реши задачи из сборника Замятнина.' : 'Начни с теории. Задачи из сборника для этой темы пока не добавлены.'}</p><button type="button" class="map-text-button" data-action="continue">Перейти к уроку ↗</button></div><div class="map-card"><p class="map-eyebrow">ДОСТИЖЕНИЯ</p><div class="map-achievements"><span class="${n ? 'earned' : ''}">✦ Первый шаг</span><span class="${n >= 5 ? 'earned' : ''}">✦ 5 модулей</span><span class="${n === count && count ? 'earned' : ''}">✦ Весь маршрут</span></div></div></aside></div>`; };
   const sectionView = section => { const items = modules(section), n = doneCount(section), index = gradeSections().findIndex(s=>s.id===section.id), locked = status(section,index)==='Пока закрыт', hasBook=['thermo','molecular','electricity','optics'].includes(section.id); return `<div class="map-detail"><button type="button" class="map-back" data-screen="home">← К маршруту</button><p class="map-eyebrow">${section.grade} КЛАСС · ${n} ИЗ ${items.length} МОДУЛЕЙ</p><h1>${safe(section.name)}</h1><p>${locked?'Следующий раздел по маршруту ещё не открыт, но темы можно просмотреть заранее.':'Открой теорию и реши задачу из сборника, если она доступна.'}</p><div class="map-module-list">${items.map((item, index) => `<article class="map-module ${state.done.includes(item.key) ? 'done' : ''} ${locked?'locked':''}"><span class="map-module-number">${String(index + 1).padStart(2,'0')}</span><div><strong>${safe(item.title)}</strong><small>${locked?'Предпросмотр · ':''}${item.hasTasks || section.grade==='8'&&hasBook ? 'Теория · задача из сборника' : 'Теория'}</small></div><button type="button" data-lesson="${item.key}">${state.done.includes(item.key)?'Повторить →':'Открыть →'}</button><span class="map-check" aria-label="${state.done.includes(item.key)?'Пройдено':'Не пройдено'}">${state.done.includes(item.key) ? '✓' : '○'}</span></article>`).join('')}</div></div>`; };
