@@ -147,3 +147,60 @@ html body {background:var(--lab-bg)!important;color:var(--lab-text)}
 #learning-dashboard .lab-history h2 {font:750 19px/1.25 "Segoe UI",sans-serif!important;color:var(--lab-text)!important}
 #learning-dashboard .map-lesson :is(h2,h3) {color:var(--lab-text)!important}
 .journal .workbench h2 {font:800 clamp(26px,4vw,43px)/1.1 "Segoe UI",sans-serif!important;color:var(--lab-text)!important}
+
+/* Experiment controls and diagrams share the main lab palette. */
+#ba-shade #ba-panel,.pro-shade .pro-panel {
+  background:var(--lab-panel);color:var(--lab-text);border:1px solid var(--lab-line);
+  border-radius:18px;box-shadow:0 24px 70px #0009;
+}
+#ba-panel #ba-head,.pro-panel .pro-head {border-color:var(--lab-line)}
+#ba-shade #ba-panel :is(h2,h3),.pro-shade .pro-panel :is(h2,h3) {color:var(--lab-text)!important}
+#ba-shade #ba-panel :is(p,.muted,.foot),.pro-shade .pro-panel :is(p,.pro-muted) {color:var(--lab-muted)}
+#ba-shade #ba-panel :is(.card,.stat),.pro-shade .pro-panel :is(.pro-card,details) {
+  background:var(--lab-raised);color:var(--lab-text);border:1px solid var(--lab-line);
+  border-radius:12px;box-shadow:none;
+}
+#ba-shade #ba-panel :is(input,select),.pro-shade .pro-panel :is(input,select,textarea) {
+  background:#0b192c;color:var(--lab-text);border:1px solid #536e92;border-radius:8px;
+  color-scheme:dark;accent-color:var(--lab-cyan);
+}
+#ba-shade #ba-panel button,.pro-shade .pro-panel :is(.pro-btn,.pro-close,.pro-tabs button) {
+  background:#233e65;color:var(--lab-text);border:1px solid #5b7ca6;border-radius:8px;
+  box-shadow:none;transform:none;
+}
+#ba-shade #ba-panel button:not(:disabled):hover,.pro-shade .pro-panel button:hover {background:#315784;color:white}
+#ba-shade #ba-panel #ba-close,.pro-shade .pro-panel .pro-close {background:var(--lab-gold);color:var(--lab-bg)}
+#ba-shade #ba-tabs button.active,.pro-shade .pro-panel :is(.pro-tabs button.active,#pro-measure) {
+  background:var(--lab-cyan);color:#082728;border-color:transparent;
+}
+#ba-shade #ba-panel .result,.pro-shade .pro-panel .pro-readout {
+  background:#0d1d32;color:var(--lab-text);border:1px solid #43678d;border-radius:8px;
+}
+#ba-shade #ba-panel :is(.big,.stat strong) {color:var(--lab-cyan)}
+#ba-shade #ba-panel .svgbox,.pro-shade .pro-panel .pro-lab-sim {
+  color:var(--lab-text);border:1px solid #49668c;border-radius:10px;
+  background-color:#0e1b31;
+  background-image:linear-gradient(#6ab5ff10 1px,transparent 1px),linear-gradient(90deg,#6ab5ff10 1px,transparent 1px);
+  background-size:24px 24px;
+}
+#ba-shade #ba-panel .circuit-board svg {min-width:0;width:100%}
+#ba-shade #ba-panel .circuit-part {background:#253d60}
+#ba-shade #ba-panel .circuit-part button {display:grid;place-items:center;padding:0;line-height:1}
+#ba-shade #ba-panel .lab-chip {background:#243c56;color:var(--lab-cyan)}
+#ba-shade #ba-panel .circuit-workspace .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pro-shade .pro-panel .pro-protocol,.pro-lab-workspace .pro-grid {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px;
+}
+.pro-shade .pro-panel .pro-protocol {margin-bottom:12px}
+.pro-protocol small {color:var(--lab-cyan);font-weight:750;letter-spacing:.08em}
+.pro-protocol p {margin:5px 0 11px}
+.pro-lab-workspace .pro-grid+.pro-card {margin-top:12px}
+.pro-shade .pro-panel .pro-graph {border-radius:8px;background:#e8f1ff}
+.pro-graph[hidden] {display:none}
+:is(#ba-shade,.pro-shade) :focus-visible {outline:3px solid var(--lab-gold);outline-offset:3px}
+@media(max-width:600px) {
+  #ba-shade #ba-panel .circuit-workspace .grid,.pro-shade .pro-panel .pro-protocol,.pro-lab-workspace .pro-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+  #ba-shade #ba-panel .grid {grid-template-columns:minmax(0,1fr)}
+}

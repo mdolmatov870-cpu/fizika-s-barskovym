@@ -85,3 +85,54 @@ test('быстрые входы открывают действующие лаб
   await page.locator('[data-academy-tab="daily"]').click();
   await expect(page.locator('#ba-tabs [data-t="daily"]')).toHaveClass('active');
 });
+
+test('конструктор цепей рассчитывает три соединения и показания приборов', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin);
+  await page.locator('#academy-entry #ba-launch').click();
+  const result = page.locator('#circuitout');
+  const mode = page.locator('#circuit-mode');
+  await expect(result).toContainText('1.20 А');
+  await mode.selectOption('parallel');
+  await expect(result).toContainText('5.00 А');
+  await mode.selectOption('mixed');
+  await expect(result).toContainText('Добавь хотя бы три');
+  await page.locator('.circuit-add[data-part="resistor"]').click();
+  await expect(result).toContainText('8.00 Ом');
+  await expect(result).toContainText('1.50 А');
+  await expect(result).toContainText('18.00 Вт');
+  await page.locator('.circuit-add[data-part="ammeter"]').click();
+  await expect(page.locator('.circuit-add[data-part="ammeter"]')).toBeDisabled();
+  await page.locator('.circuit-add[data-part="voltmeter"]').click();
+  await expect(result).toContainText('Показание вольтметра: 12.00 В');
+  await page.locator('#circuit-switch').click();
+  await expect(result).toContainText('Показание амперметра: 0.00 А');
+  await expect(result).toContainText('Показание вольтметра: 0.00 В');
+  const fits = await page.locator('#circuit-diagram').evaluate(svg =>
+    svg.getBoundingClientRect().right <= svg.parentElement.getBoundingClientRect().right);
+  expect(fits).toBe(true);
+});
+
+test('лаборатория строит график измерений и меняет изображение при переходе через фокус', async ({ page }) => {
+  await page.goto(origin);
+  await page.locator('#pro-entry .pro-launch').click();
+  await expect(page.locator('#pro-protocol')).toContainText('При постоянном сопротивлении');
+  await expect(page.locator('#pro-graph')).toBeHidden();
+  await page.locator('#pro-measure').click();
+  const voltage = page.locator('#pro-lab-inputs input').first();
+  await voltage.fill('');
+  await voltage.pressSequentially('18');
+  await expect(voltage).toHaveValue('18');
+  await expect(page.locator('#pro-lab-sim')).toContainText('3.00 А');
+  await page.locator('#pro-measure').click();
+  await expect(page.locator('#pro-graph circle')).toHaveCount(2);
+  await expect(page.locator('#pro-graph')).toContainText('U, В');
+  await page.locator('#pro-lab').selectOption('lens');
+  await expect(page.locator('#pro-graph')).toBeHidden();
+  await expect(page.locator('#pro-lab-sim')).toContainText('Действительное изображение');
+  const distance = page.locator('#pro-lab-inputs input').nth(1);
+  await distance.fill('10');
+  await expect(page.locator('#pro-lab-sim')).toContainText('Предмет в фокусе');
+  await distance.fill('5');
+  await expect(page.locator('#pro-lab-sim')).toContainText('Виртуальное изображение');
+});
