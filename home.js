@@ -98,7 +98,7 @@
   if (account) {
     const notice = document.createElement('p');
     notice.className = 'muted small';
-    notice.textContent = 'Прогресс основных уроков сохраняется только на этом устройстве. Облачный аккаунт хранит данные Академии, тренажёров и лабораторий.';
+    notice.textContent = 'Войди, чтобы переносить учебный прогресс между устройствами и создавать резервные копии.';
     account.before(notice);
     account.onclick = () => {
       document.querySelector('.pro-launch')?.click();

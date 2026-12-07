@@ -40,11 +40,19 @@
     'кг':['mass',1], 'г':['mass',.001], 'т':['mass',1000],
     'па':['pressure',1], 'кпа':['pressure',1000], 'мпа':['pressure',1000000],
     'дж':['energy',1], 'кдж':['energy',1000], 'н':['force',1], 'кн':['force',1000],
+    'м/с²':['acceleration',1], 'см/с²':['acceleration',.01],
+    'кгм/с':['momentum',1], 'н·с':['momentum',1],
+    'мс':['time',.001], 'мкс':['time',1e-6], 'нс':['time',1e-9],
+    'нм':['length',1e-9], 'мкм':['length',1e-6], 'гц':['frequency',1], 'кгц':['frequency',1000], 'мгц':['frequency',1e6],
+    'вб':['flux',1], 'мвб':['flux',.001], 'в':['voltage',1], 'мв':['voltage',.001],
+    'дж/кг':['specific-energy',1], 'кдж/кг':['specific-energy',1000],
+    'н·м':['torque',1], 'дптр':['optical-power',1], 'м⁻¹':['optical-power',1],
+    '%':['dimensionless',.01],
     'кг/м³':['density',1], 'г/см³':['density',1000],
     '°':['angle',1], '°c':['temperature',1], '°с':['temperature',1], 'град':['angle',1],
     '':['dimensionless',1]
   };
-  const normalizeUnit = s => s.toLowerCase().replace(/\s+/g,'').replace(/\^3|³/g,'³').replace(/секунд[аыу]?/g,'с').replace(/часов|часа/g,'час');
+  const normalizeUnit = s => s.toLowerCase().replace(/\s+/g,'').replace(/\^3|³/g,'³').replace(/\^2|²/g,'²').replace(/кг[·⋅*]м/g,'кгм').replace(/н[⋅*]([см])/g,'н·$1').replace(/[µμ]/g,'мк').replace(/секунд[аыу]?/g,'с').replace(/часов|часа/g,'час');
   function parseNumber(value) {
     let s=value.trim().replace(/\s/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/×|·|⋅/g,'*').replace(/⁻/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c));
     const fraction=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\/([+-]?(?:\d+(?:\.\d*)?|\.\d+))/.exec(s);
@@ -101,14 +109,22 @@
   }
   function check(task,input){const result=checkDetailed(task,input);return result==='partial-unit'?'incorrect':result}
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function solvedIds(){try{return JSON.parse(localStorage.getItem('barskov_academy_v1')||'{}').bookDone||[]}catch{return []}}
-  function renderForm(task){const done=typeof localStorage!=='undefined'&&solvedIds().includes(task.id);return `<form class="answer-check${done?' is-correct':''}" data-task-id="${esc(task.id)}"><label for="answer-${esc(task.id)}">Проверь своё решение</label><div class="answer-check-row"><input id="answer-${esc(task.id)}" name="answer" type="text" placeholder="Введите ваш ответ" aria-label="Введите ваш ответ" autocomplete="off"><button type="submit">Проверить</button></div><p class="answer-check-result" role="status" aria-live="polite">${done?'✓ Верно! Задача решена.':''}</p></form>`}
+  function solvedIds(grade){
+    try {
+      return grade==='9'
+        ? Object.keys(JSON.parse(localStorage.getItem('barskov-learning-map-v1')||'{}').solved9||{})
+        : JSON.parse(localStorage.getItem('barskov_academy_v1')||'{}').bookDone||[];
+    } catch { return []; }
+  }
+  function renderForm(task){const done=typeof localStorage!=='undefined'&&solvedIds(task.grade).includes(task.id);return `<form class="answer-check${done?' is-correct':''}" data-task-id="${esc(task.id)}"><label for="answer-${esc(task.id)}">Проверь своё решение</label><div class="answer-check-row"><input id="answer-${esc(task.id)}" name="answer" type="text" placeholder="Введите ваш ответ" aria-label="Введите ваш ответ" autocomplete="off"><button type="submit">Проверить</button></div><p class="answer-check-result" role="status" aria-live="polite">${done?'✓ Верно! Задача решена.':''}</p></form>`}
   if(typeof document!=='undefined')document.addEventListener('submit',event=>{
     const form=event.target.closest?.('form.answer-check');if(!form)return;event.preventDefault();
-    const task=(root.__barskovTaskbook7||[]).find(t=>t.id===form.dataset.taskId);
+    const bank=form.dataset.taskId.startsWith('9-') ? root.BarskovGrade9Tasks : root.__barskovTaskbook7;
+    const task=bank?.find(t=>t.id===form.dataset.taskId);
     const result=checkDetailed(task,form.elements.answer.value);const output=form.querySelector('.answer-check-result');
     form.classList.toggle('is-correct',result==='correct');form.classList.toggle('is-incorrect',result==='incorrect');form.classList.toggle('is-partial',result==='partial-unit');
     output.textContent=result==='correct'?'✓ Верно!':result==='partial-unit'?'Число похоже на верное. Проверь единицу измерения.':result==='incorrect'?'Пока неверно, попробуй ещё раз':'Автоматическая проверка для этой задачи пока недоступна';
+    if(task) document.dispatchEvent(new CustomEvent('barskov:answer-attempt',{detail:{id:task.id,result,grade:task.grade}}));
     if(result==='correct'){
       document.dispatchEvent(new CustomEvent('barskov:answer-correct',{detail:{id:task.id}}));
     }

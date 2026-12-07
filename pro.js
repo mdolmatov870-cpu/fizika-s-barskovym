@@ -5,9 +5,18 @@ const KEY='barskov_pro_v1',load=()=>{try{return JSON.parse(localStorage.getItem(
 let data=Object.assign({student:{name:'',grade:'8',goal:'Олимпиада'},classes:[],experiments:[],assignments:[],completed:[]},load());
 let cloudClient=null,cloudUser=null,cloudStatus='Supabase не настроен',cloudBusy=false,cloudPending=false,cloudWriteStamp=0,cloudTimer=0,cloudChannel=null,authSubscription=null;
 let refreshAccountBackups = null;
-function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1')}}
-function applySnapshot(x){if(!x)return;if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);localStorage.setItem(KEY,JSON.stringify(data))}
+function snapshot(){return {pro:data,academy:localStorage.getItem('barskov_academy_v1'),plus:localStorage.getItem('barskov_plus_v1'),map:window.BarskovMapCloud?.snapshot()}}
+function applySnapshot(x,restore=false){
+ if(!x)return false;
+ if(x.pro&&typeof x.pro==='object')data=Object.assign(data,x.pro);
+ if(typeof x.academy==='string')localStorage.setItem('barskov_academy_v1',x.academy);
+ if(typeof x.plus==='string')localStorage.setItem('barskov_plus_v1',x.plus);
+ localStorage.setItem(KEY,JSON.stringify(data));
+ if(restore&&!x.map)return false;
+ return Boolean(window.BarskovMapCloud?.apply(x.map,restore));
+}
 function save(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));if(cloudClient&&cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),900)}}
+document.addEventListener('barskov:map-updated',()=>{if(cloudClient&&cloudUser)save()});
 function showCloudStatus(){const el=$('#pro-cloud-status');if(el)el.textContent=cloudStatus}
 async function syncCloud(preferRemote=false){
  if(!cloudClient||!cloudUser)return;
@@ -19,8 +28,8 @@ async function syncCloud(preferRemote=false){
   if(error)throw error;
   if(!cloudUser||cloudUser.id!==uid)return;
   const localStamp=Number(data.updatedAt||0),remoteStamp=row?Date.parse(row.updated_at)||0:0;
-  if(row&&preferRemote&&localStamp===0){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
-  else if(row&&remoteStamp>localStamp&&!cloudPending){applySnapshot(row.payload);data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
+  if(row&&preferRemote&&localStamp===0){cloudPending=applySnapshot(row.payload)||cloudPending;data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
+  else if(row&&remoteStamp>localStamp&&!cloudPending){cloudPending=applySnapshot(row.payload)||cloudPending;data.updatedAt=remoteStamp;localStorage.setItem(KEY,JSON.stringify(data))}
   else{
    const writeStamp=Math.max(Date.now(),localStamp+1);
    const payload=snapshot();
@@ -36,12 +45,17 @@ async function syncCloud(preferRemote=false){
   if(cloudPending&&cloudClient&&cloudUser){cloudPending=false;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(false),120)}
  }
 }
+function cloudFetch(input,options={}){
+ const timeout=AbortSignal.timeout(12000);
+ const caller=options.signal||input?.signal;
+ return fetch(input,{...options,signal:caller?AbortSignal.any([caller,timeout]):timeout});
+}
 async function initCloud(){
  const cfg=window.BARSKOV_SUPABASE||{};
  if(!cfg.url||!cfg.anonKey){cloudStatus='Добавь Project URL и anon/publishable key в supabase-config.js';return}
  try{
-  if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=resolve;sc.onerror=()=>reject(new Error('Не загрузился Supabase SDK'));document.head.append(sc)});
-  cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';const deadline=setTimeout(()=>{sc.remove();reject(new Error('Supabase SDK timeout'))},12000);sc.onload=()=>{clearTimeout(deadline);resolve()};sc.onerror=()=>{clearTimeout(deadline);reject(new Error('Не загрузился Supabase SDK'))};document.head.append(sc)});
+  cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey,{global:{fetch:cloudFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
   if(sessionData.session){const refreshed=await cloudClient.auth.refreshSession();if(!refreshed.error&&refreshed.data.session)sessionData.session=refreshed.data.session}
   cloudUser=sessionData.session?.user||null;
@@ -67,7 +81,7 @@ function watchCloud(){
   if(!cloudUser||cloudUser.id!==watchedUser||!payload.new)return;
   const stamp=Date.parse(payload.new.updated_at)||0;
   if(cloudBusy){if(stamp>Math.max(Number(data.updatedAt||0),cloudWriteStamp))cloudPending=true;return;}
-  if(stamp>Number(data.updatedAt||0)){applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student')draw()}
+  if(stamp>Number(data.updatedAt||0)){const uploadMerged=applySnapshot(payload.new.payload);data.updatedAt=stamp;localStorage.setItem(KEY,JSON.stringify(data));cloudStatus='Получены изменения с другого устройства';showCloudStatus();if(tab==='student')draw();if(uploadMerged)save()}
  }).subscribe();
 }
 
@@ -87,7 +101,7 @@ window.__barskovProSync=()=>{if(cloudClient&&cloudUser){data.updatedAt=Date.now(
 initCloud();
 function draw(){stop3d();const nav=shade.querySelector('.pro-tabs');nav.innerHTML=tabs.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'active':'')+'">'+t[1]+'</button>').join('');nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});const c=$('#pro-content');c.innerHTML=render();wire()}
 function render(){
-if(tab==='account')return '<div class="pro-grid"><div class="pro-card"><div class="pro-muted">SUPABASE AUTH · ОБЛАЧНЫЙ ПРОФИЛЬ</div><h3>Аккаунт ученика</h3><p>Регистрация по электронной почте и паролю. Пароль обрабатывает Supabase Auth.</p><label>Email<input id="pro-auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Пароль<input id="pro-auth-password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="pro-actions"><button class="pro-btn" id="pro-signup">Создать аккаунт</button><button class="pro-btn alt" id="pro-signin">Войти</button><button class="pro-btn alt" id="pro-signout">Выйти</button></div><div class="pro-readout" id="pro-cloud-status">'+esc(cloudStatus)+'</div><button class="pro-btn" id="pro-sync">Синхронизировать сейчас</button><p class="pro-muted">Если включено подтверждение email, проверь почту после регистрации.</p></div><div class="pro-card"><h3>Резервные копии прогресса</h3><p>Автоматическая копия создаётся при первом сохранении и затем не чаще одного раза в 24 часа при изменениях. Храним до 30 последних копий. Можно создать копию вручную, скачать её или восстановить прогресс.</p><div class="pro-actions"><button class="pro-btn" id="pro-backup-now">Создать копию сейчас</button></div><div class="pro-readout" id="pro-backup-status">Загружаю список копий…</div><div id="pro-backups"></div><p class="pro-muted">Копии доступны только владельцу аккаунта. В них входят профиль, прогресс Академии и результаты лабораторных работ. Прогресс можно переносить между устройствами через облачный аккаунт.</p></div></div>';
+if(tab==='account')return '<div class="pro-grid"><div class="pro-card"><div class="pro-muted">SUPABASE AUTH · ОБЛАЧНЫЙ ПРОФИЛЬ</div><h3>Аккаунт ученика</h3><p>Регистрация по электронной почте и паролю. Пароль обрабатывает Supabase Auth.</p><label>Email<input id="pro-auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Пароль<input id="pro-auth-password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="pro-actions"><button class="pro-btn" id="pro-signup">Создать аккаунт</button><button class="pro-btn alt" id="pro-signin">Войти</button><button class="pro-btn alt" id="pro-signout">Выйти</button></div><div class="pro-readout" id="pro-cloud-status">'+esc(cloudStatus)+'</div><button class="pro-btn" id="pro-sync">Синхронизировать сейчас</button><p class="pro-muted">Если включено подтверждение email, проверь почту после регистрации.</p></div><div class="pro-card"><h3>Резервные копии прогресса</h3><p>Автоматическая копия создаётся при первом сохранении и затем не чаще одного раза в 24 часа при изменениях. Храним до 30 последних копий. Можно создать копию вручную, скачать её или восстановить прогресс.</p><div class="pro-actions"><button class="pro-btn" id="pro-backup-now">Создать копию сейчас</button></div><div class="pro-readout" id="pro-backup-status">Загружаю список копий…</div><div id="pro-backups"></div><p class="pro-muted">Копии доступны только владельцу аккаунта. В них входят профиль, прогресс учебной карты и Академии, результаты лабораторных работ. Прогресс можно переносить между устройствами через облачный аккаунт.</p></div></div>';
 if(tab==='3d')return '<div class="pro-card"><div class="pro-muted">WEBGL · THREE.JS · УПРАВЛЯЕМАЯ 3D-СЦЕНА</div><div class="pro-grid"><label>Модель<select id="pro-model"><option value="pendulum">Маятник</option><option value="orbit">Орбитальное движение</option><option value="field">Электрическое поле</option><option value="gas">Молекулярный газ</option></select></label><label>Параметр модели<input id="pro-param" type="range" min="1" max="10" value="4"><span id="pro-param-v">4</span></label><label>Скорость анимации<input id="pro-speed" type="range" min=".2" max="2" step=".1" value="1"></label></div><div class="pro-stage" id="pro-stage"></div><div class="pro-readout" id="pro-3d-info">Загружаю 3D-движок…</div><p class="pro-muted">Перетаскивай мышью или пальцем, чтобы вращать сцену. Колёсико меняет масштаб. Модели учебные, параметры и масштабы указаны отдельно.</p></div>';
 if(tab==='labs')return `<section class="pro-lab-workspace" aria-label="Виртуальная лаборатория"><div class="pro-experiment-grid"><div class="pro-card pro-experiment-controls"><h3>Параметры опыта</h3><label>Лабораторная работа<select id="pro-lab"><option value="ohm">Закон Ома</option><option value="density">Определение плотности</option><option value="pressure">Давление жидкости</option><option value="heat">Нагрев воды</option><option value="lens">Собирающая линза</option><option value="pendulum">Маятник</option></select></label><div id="pro-lab-inputs"></div></div><div class="pro-card pro-experiment-model"><h3>Установка</h3><div id="pro-lab-sim" class="pro-lab-sim"></div></div><div class="pro-card pro-experiment-readout"><h3>Показания</h3><div id="pro-lab-result" class="pro-readout"></div><div class="pro-actions"><button class="pro-btn" id="pro-measure">Записать измерение</button><button class="pro-btn alt" id="pro-reset-lab">Сбросить опыт</button></div></div></div><div id="pro-protocol" class="pro-card pro-protocol"></div><div class="pro-card pro-experiment-series"><h3>График измерений</h3><svg id="pro-graph" class="pro-graph" viewBox="0 0 500 190" role="img" aria-label="График измерений"></svg><div class="pro-actions"><button class="pro-btn" id="pro-report">Скачать отчёт</button></div></div><div class="pro-card pro-experiment-series"><h3>Журнал измерений</h3><div id="pro-measures"></div></div></section>`;
 if(tab==='student')return '<div class="pro-grid"><div class="pro-card"><h3>Профиль ученика</h3><label>Имя<input id="pro-name" value="'+esc(data.student.name)+'" placeholder="Как тебя зовут?"></label><label>Класс<select id="pro-grade">'+['7','8','9'].map(x=>'<option '+(data.student.grade===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Цель<select id="pro-goal">'+['Школьная физика','Подготовка к ОГЭ','Олимпиада','Углублённое изучение'].map(x=>'<option '+(data.student.goal===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><button class="pro-btn" id="pro-save-student">Сохранить профиль</button></div><div class="pro-card"><h3>Мой прогресс</h3><div class="pro-readout"><b>'+data.completed.length+'</b> отметок о выполнении · <b>'+data.experiments.length+'</b> измерений</div><p>Учебная цель: '+esc(data.student.goal)+'</p><p>Класс: '+esc(data.student.grade)+'</p><p>Основной прогресс тренажёров хранится в локальном профиле Академии и дополнительной лаборатории.</p></div><div class="pro-card"><h3>Перенос между устройствами</h3><p>Экспортируй профиль и импортируй JSON на другом устройстве.</p><div class="pro-actions"><button class="pro-btn" id="pro-export">Экспорт профиля</button><label class="pro-btn alt">Импорт JSON<input type="file" id="pro-import" accept="application/json" style="display:none"></label></div></div></div>';
@@ -139,9 +153,11 @@ function initAccount(){
    if(error){backupStatus.textContent='Ошибка чтения копии: '+error.message;return}
    const {error:saveCurrentError}=await cloudClient.from('user_data_backups').insert({user_id:cloudUser.id,payload:snapshot(),source:'manual'});
    if(saveCurrentError){backupStatus.textContent='Не удалось сохранить текущий прогресс перед восстановлением: '+saveCurrentError.message;return}
-   const {error:restoreError}=await cloudClient.from('user_data').upsert({user_id:cloudUser.id,payload:row.payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+   const restoredAt=Date.now();
+   const payload=row.payload?.map?{...row.payload,map:{...row.payload.map,resetAt:restoredAt}}:row.payload;
+   const {error:restoreError}=await cloudClient.from('user_data').upsert({user_id:cloudUser.id,payload,updated_at:new Date(restoredAt).toISOString()},{onConflict:'user_id'});
    if(restoreError){backupStatus.textContent='Не удалось восстановить: '+restoreError.message;return}
-   applySnapshot(row.payload);data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));
+   applySnapshot(payload,true);data.updatedAt=restoredAt;localStorage.setItem(KEY,JSON.stringify(data));
    backupStatus.textContent='Прогресс восстановлен из резервной копии.';
    cloudStatus='Прогресс восстановлен из резервной копии';showCloudStatus();
    loadBackups();

@@ -464,3 +464,45 @@ body>main .progress i {background:var(--lab-cyan)!important}
 #learning-dashboard .map-module.locked {border-style:dashed}
 #learning-dashboard .map-history li,#learning-dashboard .map-favorite {overflow-wrap:anywhere}
 :is(#ba-panel,.pro-panel) :is(.answer-check-result,.pro-readout) {overflow-wrap:anywhere}
+
+.site-cover .lab-brief {
+  margin:clamp(14px,2.4vw,27px) 0 0;background:none;border:0;border-top:1px solid var(--lab-line);
+  border-radius:0;gap:12px;padding-top:12px;min-width:0;
+}
+.site-cover .lab-brief>div {background:#132740b8;padding:10px 12px;border-radius:8px;gap:3px}
+.site-cover .lab-brief strong {font-size:clamp(14px,1.35vw,18px)}
+.site-cover .lab-brief small {font-size:10px}
+.grade9-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:650px;margin:12px 0}
+.grade9-filters label {display:grid;gap:5px;color:var(--lab-muted);font-size:13px;font-weight:650;min-width:0}
+#learning-dashboard .grade9-filters select {
+  width:100%;min-width:0;border:1px solid #557293;border-radius:8px;padding:8px;background:#0e1b30;color:var(--lab-text);font:inherit
+}
+.grade9-task {min-width:0}
+.grade9-task .grade9-task-head {
+  color:var(--lab-cyan);background:transparent!important;box-shadow:none!important;border:0!important;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 12px;padding:0;
+}
+.grade9-task .grade9-task-head span {background:#203c59;color:var(--lab-cyan);border-radius:8px;padding:4px 8px;font-size:12px}
+.grade9-task .grade9-task-head small {color:var(--lab-muted);font-size:11px}
+#learning-dashboard .grade9-task h3 {font:750 19px/1.3 "Segoe UI",sans-serif!important;color:var(--lab-text)!important;margin:10px 0 0}
+.grade9-task .grade9-hint,.grade9-other {margin:10px 0;border:1px solid var(--lab-line);border-radius:10px;background:#12243a;padding:8px 11px}
+#learning-dashboard :is(.grade9-hint,.grade9-other)>summary {cursor:pointer;color:var(--lab-blue);font-weight:750}
+.grade9-task .answer-check-result:empty {margin:0}
+.grade9-task-figure {margin:12px 0;max-width:410px;border:1px solid var(--lab-line);border-radius:9px;background:#102239}
+.grade9-task-figure svg {display:block;width:100%;height:auto;color:var(--lab-muted);font:12px "Segoe UI",sans-serif}
+.grade9-task-figure text {fill:currentColor}
+.grade9-task-figure .task-axes {stroke:#99adca;fill:none;stroke-width:1.5}
+.grade9-task-figure .task-curve {stroke:var(--lab-cyan);fill:none;stroke-width:2.5}
+.grade9-task-figure .task-secondary {stroke:var(--lab-gold);fill:none;stroke-width:2.5}
+.grade9-task-figure .task-guide {stroke:#7692ae;fill:none;stroke-dasharray:3 4}
+.grade9-task-figure .task-area {fill:#254c5c}
+.grade9-practice-tabs,.grade9-pagination {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:15px 0}
+#learning-dashboard .grade9-practice-tabs button[aria-pressed=false],.grade9-pagination button {
+  background:#243c59;color:var(--lab-text);border:1px solid var(--lab-line);border-radius:8px;padding:8px 11px
+}
+.grade9-pagination button:disabled {opacity:.55;cursor:default!important}
+.grade9-practice-count {color:var(--lab-muted);font-size:13px}
+@media(max-width:420px) {
+  .site-cover .lab-brief {margin-top:12px;gap:6px;padding-top:8px}
+  .site-cover .lab-brief>div {padding:8px}
+}
