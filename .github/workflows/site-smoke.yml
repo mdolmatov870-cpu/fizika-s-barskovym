@@ -29,7 +29,7 @@ jobs:
           node --test tests/answer-check.test.cjs tests/grade8-book.test.cjs tests/task-hints.test.cjs tests/grade9-practice.test.cjs
           node -e 'const fs=require("fs");const s=fs.readFileSync("index.html","utf8");const a=s.indexOf("<script>")+8;const b=s.indexOf("</script>",a);if(a<8||b<0)throw Error("loader script not found");new Function(s.slice(a,b));'
       - name: Install Playwright
-        run: npm install --no-save @playwright/test
+        run: npm install --no-save @playwright/test axe-core@4.10.3
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start local site

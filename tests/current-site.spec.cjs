@@ -358,3 +358,81 @@ test('тёмные поверхности и читаемый текст на у
   await dark('#pro-lab-result');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('контраст графика, фиолетового узла и состояний управления', async ({ page }) => {
+  await page.setViewportSize({width:360,height:800});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin);
+  const ratio = async (target, surface, property='color') => {
+    const fg=await target.evaluate((e,key)=>getComputedStyle(e)[key],property);
+    const bg=await surface.evaluate(e=>getComputedStyle(e).backgroundColor);
+    const lum=value=>value.match(/[\d.]+/g).slice(0,3).reduce((sum,item,i)=>{
+      const x=Number(item)/255;
+      return sum+(x<=.04045?x/12.92:((x+.055)/1.055)**2.4)*[.2126,.7152,.0722][i];
+    },0);
+    const a=lum(fg),b=lum(bg);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  };
+  await page.locator('#learning-dashboard [data-grade="9"]').click();
+  const node=page.locator('.map-node.tone-violet').first();
+  // Preview the same node before and after the preceding sections are complete.
+  expect(await ratio(node,node)).toBeGreaterThanOrEqual(4.5);
+  await node.evaluate(e=>e.closest('.map-stop').classList.remove('is-locked'));
+  expect(await ratio(node,node)).toBeGreaterThanOrEqual(4.5);
+  await page.locator('#pro-entry .pro-launch').click();
+  const measure=page.locator('#pro-measure');
+  expect(await ratio(measure,measure)).toBeGreaterThanOrEqual(4.5);
+  await measure.hover();
+  expect(await ratio(measure,measure)).toBeGreaterThanOrEqual(4.5);
+  await page.mouse.down();
+  expect(await ratio(measure,measure)).toBeGreaterThanOrEqual(4.5);
+  await page.mouse.up();
+  const graph=page.locator('#pro-graph');
+  await expect(graph).toBeVisible();
+  for(const label of await graph.locator('text').all()) {
+    expect(await ratio(label,graph,'fill')).toBeGreaterThanOrEqual(4.5);
+  }
+  for(const [selector,property] of [['.pro-graph-grid','stroke'],['.pro-graph-axis','stroke'],['.pro-graph-point','fill'],['.pro-graph-legend','stroke']]) {
+    expect(await ratio(graph.locator(selector).first(),graph,property)).toBeGreaterThanOrEqual(3);
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#academy-entry #ba-launch').click();
+  const meter=page.locator('.circuit-add[data-part="ammeter"]');
+  await meter.click();
+  await expect(meter).toBeDisabled();
+  expect(await ratio(meter,meter)).toBeGreaterThanOrEqual(4.5);
+  await page.keyboard.press('Tab');
+  const focus=page.locator('#ba-panel :focus-visible');
+  await expect(focus).toHaveCSS('outline-style','solid');
+  expect(await ratio(focus,page.locator('#ba-panel'),'outlineColor')).toBeGreaterThanOrEqual(3);
+});
+
+test('axe-core WCAG AA: учебная карта, мобильный банк, цепи и PRO', async ({ page }) => {
+  let axePath;
+  try { axePath=require.resolve('axe-core/axe.min.js'); } catch { axePath=process.env.BARSKOV_AXE_PATH; }
+  expect(axePath,'Установи axe-core или укажи BARSKOV_AXE_PATH').toBeTruthy();
+  await page.setViewportSize({width:360,height:800});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin);
+  await page.locator('#cover-session').waitFor();
+  await page.addScriptTag({path:axePath});
+  const audit=async scope=>{
+    const violations=await page.evaluate(async scope=>(await window.axe.run(scope||document,{
+      runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}
+    })).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),scope);
+    expect(violations).toEqual([]);
+  };
+  await audit();
+  await page.locator('#learning-dashboard [data-grade="9"]').click();
+  await page.locator('.lab-nav [data-route="search"]').click();
+  await page.locator('#map-search-input').fill('9-optical-03');
+  await audit('#learning-dashboard');
+  await page.locator('#academy-entry #ba-launch').click();
+  await audit('#ba-panel');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Аккаунт'}).click();
+  await audit('.pro-panel');
+  await page.locator('.pro-tabs [data-t="labs"]').click();
+  await page.locator('#pro-measure').click();
+  await audit('.pro-panel');
+});

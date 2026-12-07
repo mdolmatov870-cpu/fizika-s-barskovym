@@ -179,7 +179,7 @@ html body {background:var(--lab-bg)!important;color:var(--lab-text)}
   background:#233e65;color:var(--lab-text);border:1px solid #5b7ca6;border-radius:8px;
   box-shadow:none;transform:none;
 }
-#ba-shade #ba-panel button:not(:disabled):hover,.pro-shade .pro-panel button:hover {background:#315784;color:white}
+#ba-shade #ba-panel button:not(:disabled):hover,.pro-shade .pro-panel button:not(:disabled):hover {background:#315784;color:white}
 #ba-shade #ba-panel #ba-close,.pro-shade .pro-panel .pro-close {background:var(--lab-gold);color:var(--lab-bg)}
 #ba-shade #ba-panel #ba-tabs button.active,.pro-shade .pro-panel :is(.pro-tabs button.active,#pro-measure) {
   background:var(--lab-cyan);color:#082728;border-color:transparent;
@@ -206,7 +206,13 @@ html body {background:var(--lab-bg)!important;color:var(--lab-text)}
 .pro-protocol small {color:var(--lab-cyan);font-weight:750;letter-spacing:.08em}
 .pro-protocol p {margin:5px 0 11px}
 .pro-lab-workspace .pro-grid+.pro-card {margin-top:12px}
-.pro-shade .pro-panel .pro-graph {border-radius:8px;background:#e8f1ff}
+.pro-shade .pro-panel .pro-graph {
+  border-radius:8px;background:#e8f1ff;color:#213956;
+}
+.pro-graph-grid {stroke:#76859a;stroke-dasharray:3 3}
+.pro-graph-axis {stroke:currentColor;stroke-width:1.5}
+.pro-graph-point {fill:#0756a6}
+.pro-graph-legend {stroke:#0756a6;stroke-width:8;stroke-linecap:round}
 .pro-graph[hidden] {display:none}
 :is(#ba-shade,.pro-shade) :focus-visible {outline:3px solid var(--lab-gold);outline-offset:3px}
 @media(max-width:600px) {
@@ -530,7 +536,7 @@ body>main .progress i {background:var(--lab-cyan)!important}
 #learning-dashboard .map-node:is(.tone-coral,.tone-amber,.tone-mint,.tone-sky,.tone-pink):not(.is-done .map-node,.is-locked .map-node) {
   color:#0a1626;
 }
-#learning-dashboard .map-node.tone-violet:not(.is-done .map-node,.is-locked .map-node) {background:#6944a8}
+#learning-dashboard .map-node.tone-violet:not(.is-done .map-node,.is-locked .map-node) {background:#6944a8;color:var(--lab-text)}
 #learning-dashboard .map-stop.is-locked .map-stop-copy {opacity:1}
 #learning-dashboard .map-stop.is-locked .map-node {border-style:dashed}
 #learning-dashboard .map-lesson-steps span.done,#learning-dashboard .map-lesson-success {
@@ -562,3 +568,13 @@ body>main .feedback.bad {background:#3a263a}
 @media(prefers-reduced-motion:reduce) {
   :where(.journal,#ba-panel,.pro-panel) :is(h1,h2,h3,.card,article) {animation:none}
 }
+
+/* The ring is separated from the control so it stays visible on bright buttons. */
+:is(.journal,#ba-panel,.pro-panel) :is(button,input,select,textarea,a,summary):focus-visible {
+  outline:3px solid var(--lab-gold);outline-offset:3px;
+}
+:is(#ba-shade #ba-panel,.pro-shade .pro-panel,#learning-dashboard) button:disabled {
+  opacity:1;background:#26344a;color:#a6bad3;border-color:#617795;cursor:not-allowed;
+}
+:is(.journal,#ba-panel,.pro-panel) button:not(:disabled):active {transform:translateY(1px)}
+:is(#ba-panel,.pro-panel) {overscroll-behavior:contain}
