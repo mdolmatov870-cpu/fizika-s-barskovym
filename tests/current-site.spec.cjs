@@ -306,3 +306,55 @@ test('Академия и PRO открывают все разделы из об
     await expect(page.locator(content).first()).toBeVisible();
   }
 });
+
+test('тёмные поверхности и читаемый текст на уроках, в задачах и лабораториях', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin);
+  const dark = async selector => {
+    const colors = await page.locator(selector).first().evaluate(element => {
+      const css = getComputedStyle(element);
+      return {background:css.backgroundColor,color:css.color};
+    });
+    expect(['rgb(17, 30, 51)','rgb(29, 49, 80)','rgb(13, 27, 48)']).toContain(colors.background);
+    expect(colors.color).toBe('rgb(244, 247, 255)');
+  };
+  await page.locator('.cover-cta').click();
+  await dark('.map-lesson-theory');
+  await dark('.map-lesson-formula');
+  await page.locator('.map-nav-item[data-screen="home"]').click();
+  await page.locator('#learning-dashboard [data-grade="9"]').click();
+  await page.locator('.map-nav-item[data-screen="search"]').click();
+  const search = page.locator('#map-search-input');
+  await search.fill('9-acceleration-01');
+  await dark('#map-search-input');
+  await dark('.grade9-task');
+  const answer = page.locator('.grade9-task .answer-check');
+  for (const [input,state] of [['1 м/с²','incorrect'],['2 м','partial'],['2 м/с²','correct']]) {
+    await answer.locator('input').fill(input);
+    await answer.locator('button').click();
+    await expect(answer).toHaveClass(new RegExp('is-'+state));
+    const ratio = await answer.evaluate(form => {
+      const luminance = value => value.match(/\d+/g).slice(0,3).reduce((sum,item,index)=>{
+        const c = Number(item)/255;
+        return sum + (c<=0.04045 ? c/12.92 : ((c+.055)/1.055)**2.4)*[.2126,.7152,.0722][index];
+      },0);
+      const bg = luminance(getComputedStyle(form).backgroundColor);
+      const fg = luminance(getComputedStyle(form.querySelector('.answer-check-result')).color);
+      return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  }
+  await page.locator('.map-nav-item[data-screen="settings"]').click();
+  await dark('.map-settings input');
+  await page.locator('#academy-entry #ba-launch').click();
+  await dark('#ba-panel .circuit-workspace');
+  await dark('#circuitout');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Аккаунт'}).click();
+  await dark('#pro-auth-email');
+  await dark('#pro-cloud-status');
+  await page.locator('.pro-tabs [data-t="labs"]').click();
+  await dark('#pro-lab-result');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

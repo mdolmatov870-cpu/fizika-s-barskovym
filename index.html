@@ -40,7 +40,7 @@
       page = page.replace('let xp=120,hearts=5,streak=3,', 'let xp=0,hearts=5,streak=0,');
       page = page.replace("const arr=[{name:appData.profile.name||'Ученик',xp:xp},{name:'Физик-исследователь',xp:980},{name:'Мастер формул',xp:760},{name:'Любитель экспериментов',xp:520}]", "const arr=[{name:appData.profile.name||'Ученик',xp:xp}]");
       const head = page.toLowerCase().indexOf('</head>');
-      const meta = '<meta name="description" content="Интерактивная физика для 7–9 классов: уроки, задачи и эксперименты."><link rel="canonical" href="https://mdolmatov870-cpu.github.io/fizika-s-barskovym/"><link rel="stylesheet" href="' + new URL('home.css?v=lab-20', base).href + '"><link rel="stylesheet" href="' + new URL('learning-map.css?v=mentor-1', base).href + '"><link rel="stylesheet" href="' + new URL('lab-theme.css?v=21', base).href + '">';
+      const meta = '<meta name="description" content="Интерактивная физика для 7–9 классов: уроки, задачи и эксперименты."><link rel="canonical" href="https://mdolmatov870-cpu.github.io/fizika-s-barskovym/"><link rel="stylesheet" href="' + new URL('home.css?v=lab-20', base).href + '"><link rel="stylesheet" href="' + new URL('learning-map.css?v=mentor-1', base).href + '"><link rel="stylesheet" href="' + new URL('lab-theme.css?v=22', base).href + '">';
       if (head < 0) throw new Error('Не найдена структура страницы');
       page = page.slice(0, head) + meta + page.slice(head);
       const bodyOpen = /<body[^>]*>/i.exec(page);
@@ -49,7 +49,7 @@
       const bodyEnd = page.toLowerCase().lastIndexOf('</body>');
       if (bodyEnd < 0) throw new Error('Не найдена структура страницы');
       const script = path => '<script src="' + new URL(path, base).href + '"></scr' + 'ipt>';
-      const scripts = ['task-page-fixes.js?v=1','answer-check.js?v=grade9-1','academy.js?v=lab-2','supabase-config.js?v=pro4','map-cloud.js?v=1','pro.js?v=lab-21','home.js?v=lab-21','task-hints.js?v=2','grade9-course.js?v=2','grade9-bank.js?v=1','grade9-practice.js?v=1','learning-map.js?v=lab-21'].map(script).join('');
+      const scripts = ['task-page-fixes.js?v=1','answer-check.js?v=grade9-1','academy.js?v=lab-22','supabase-config.js?v=pro4','map-cloud.js?v=1','pro.js?v=lab-21','home.js?v=lab-21','task-hints.js?v=2','grade9-course.js?v=2','grade9-bank.js?v=1','grade9-practice.js?v=1','learning-map.js?v=lab-21'].map(script).join('');
       page = page.slice(0, bodyEnd) + scripts + page.slice(bodyEnd);
       document.open(); document.write(page); document.close();
     } catch (error) {
