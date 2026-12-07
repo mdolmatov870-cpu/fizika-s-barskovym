@@ -23,6 +23,9 @@
   if (!Array.isArray(state.favorites)) state.favorites = [];
   if (!state.activity || typeof state.activity !== 'object') state.activity = {};
   if (!['7','8'].includes(state.grade)) state.grade = String(read(APP_KEY, {profile:{grade:'7'}}).profile?.grade) === '8' ? '8' : '7';
+  if (!state.finishedAt || typeof state.finishedAt !== 'object') state.finishedAt = {};
+  const dateLabel = date => date.toLocaleDateString('ru-RU');
+  const percent = (n, count) => count ? Math.round(n / count * 100) : 0;
   let screen = 'home';
   let activeSection = null;
   let activeLesson = null;
@@ -46,8 +49,23 @@
   const total = () => gradeSections().reduce((sum, section) => sum + modules(section).length, 0);
   const completed = () => gradeSections().reduce((sum, section) => sum + doneCount(section), 0);
   const current = () => gradeSections().find(section => doneCount(section) < modules(section).length) || gradeSections().at(-1);
-  const next = () => { const section = current(); return { section, module: modules(section).find(item => !state.done.includes(item.key)) || modules(section)[0] }; };
+  const next = () => { const section = current(); return { section, module: modules(section).find(item => !state.done.includes(item.key))  }; };
   const app = () => read(APP_KEY, { profile: { name: 'Ученик', grade: '7' }, xp: 0, streak: 0 });
+  const allModules = () => sections.flatMap(modules);
+  const recent = () => allModules().filter(item => state.done.includes(item.key) && Number.isFinite(state.finishedAt[item.key]))
+    .sort((a,b) => state.finishedAt[b.key] - state.finishedAt[a.key]);
+  const renderBrief = () => {
+    const brief = document.getElementById('lab-brief');
+    if (!brief) return;
+    const upcoming = next();
+    const today = recent().some(item => dateLabel(new Date(state.finishedAt[item.key])) === dateLabel(new Date()));
+    const mastery = completed();
+    brief.hidden = false;
+    brief.innerHTML = `<div><small>СЛЕДУЮЩИЙ ШАГ · ${state.grade} КЛАСС</small><strong>${safe(upcoming.module?.title || 'Маршрут завершён')}</strong><a href="#learning-dashboard" data-route="continue">${upcoming.module ? 'К уроку' : 'К прогрессу'} →</a></div>
+      <div><small>ПРОГРЕСС</small><strong>${mastery} из ${total()} уроков</strong><progress max="100" value="${percent(mastery,total())}" aria-label="Прогресс класса"></progress></div>
+      <div><small>ЦЕЛЬ НА СЕГОДНЯ</small><strong>${today ? '✓ Выполнена' : 'Пройди один урок'}</strong><span>${today ? 'Урок завершён сегодня' : 'Урок засчитывается после практики, если в нём есть задача'}</span></div>
+      <div><small>ДОСТИЖЕНИЕ</small><strong>${!mastery ? 'Первый шаг впереди' : mastery===total() ? 'Весь маршрут' : mastery>=5 ? 'Пять уроков' : 'Первый шаг'}</strong><a href="#learning-dashboard" data-route="progress">Мой прогресс →</a></div>`;
+  };
   const status = (section, index) => {
     const n = doneCount(section), count = modules(section).length;
     if (count && n === count) return 'Завершён';
@@ -65,14 +83,26 @@
   const sectionView = section => { const items = modules(section), n = doneCount(section), index = gradeSections().findIndex(s=>s.id===section.id), locked = status(section,index)==='Пока закрыт', hasBook=['thermo','molecular','electricity','optics'].includes(section.id); return `<div class="map-detail"><button type="button" class="map-back" data-screen="home">← К маршруту</button><p class="map-eyebrow">${section.grade} КЛАСС · ${n} ИЗ ${items.length} МОДУЛЕЙ</p><h1>${safe(section.name)}</h1><p>${locked?'Следующий раздел по маршруту ещё не открыт, но темы можно просмотреть заранее.':'Открой теорию и реши задачу из сборника, если она доступна.'}</p><div class="map-module-list">${items.map((item, index) => `<article class="map-module ${state.done.includes(item.key) ? 'done' : ''} ${locked?'locked':''}"><span class="map-module-number">${String(index + 1).padStart(2,'0')}</span><div><strong>${safe(item.title)}</strong><small>${locked?'Предпросмотр · ':''}${item.hasTasks || section.grade==='8'&&hasBook ? 'Теория · задача из сборника' : 'Теория'}</small></div><button type="button" data-lesson="${item.key}">${state.done.includes(item.key)?'Повторить →':'Открыть →'}</button><span class="map-check" aria-label="${state.done.includes(item.key)?'Пройдено':'Не пройдено'}">${state.done.includes(item.key) ? '✓' : '○'}</span></article>`).join('')}</div></div>`; };
   const lessonSection = item => sections.find(section => item.key.startsWith(section.id+':'));
   const lessonView = () => { const item=activeLesson, lesson=units[item.unit].lessons[item.lesson], section=lessonSection(item), activity=state.activity[item.key]||{}; return `<div class="map-detail map-lesson"><button type="button" class="map-back" data-back-section="${section.id}">← К разделу</button><p class="map-eyebrow">${section.grade} КЛАСС · ${safe(section.name)}</p><h1>${safe(item.title)}</h1><div class="map-lesson-steps"><span class="${activity.theory?'done':''}">1. Теория ${activity.theory?'✓':''}</span>${item.hasTasks?`<span class="${activity.task?'done':''}">2. Задача ${activity.task?'✓':''}</span>`:''}</div><article class="map-lesson-theory"><h2>Разберись в теме</h2><p>${safe(lesson.theory)}</p><div class="map-lesson-formula">${safe(lesson.formula)}</div><p class="map-lesson-tip">${safe(lesson.tip)}</p><button type="button" class="map-primary" data-theory-done="${item.key}">${activity.theory?'✓ Теория изучена':'Теорию прочитал(а) →'}</button></article>${item.hasTasks?'<article class="map-lesson-problem"><h2>Попробуй решить</h2><div id="map-lesson-task">Загружаю задачу из сборника…</div></article>':''}${state.done.includes(item.key)?'<p class="map-lesson-success">✓ Урок пройден. Можно двигаться дальше по маршруту.</p>':''}</div>`; };
-  const progressView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНАЯ СВОДКА</p><h1>Мой прогресс</h1>${gradePicker()}<p>Пройдено ${completed()} из ${total()} модулей ${state.grade} класса. Отмечай модуль после изучения теории и решения доступных задач.</p><div class="map-summary-grid">${gradeSections().map((s,i) => `<button type="button" data-section="${s.id}"><strong>${safe(s.name)}</strong><span>${doneCount(s)} / ${modules(s).length} · ${status(s,i)}</span><i class="map-wide-meter"><i style="width:${modules(s).length ? Math.round(doneCount(s)/modules(s).length*100) : 0}%"></i></i></button>`).join('')}</div></div>`;
+  const progressStats = () => {
+    const titles = recent().slice(0,5);
+    const all = allModules();
+    const known = all.filter(item => state.done.includes(item.key)).length;
+    const practiced = all.filter(item => item.hasTasks && state.activity[item.key]?.task).length;
+    const a = app();
+    return `<div class="lab-stats"><div><small>Уроки · 7–8 классы</small><strong>${known} / ${all.length}</strong></div><div><small>Задач в уроках</small><strong>${practiced}</strong></div><div><small>Опыт</small><strong>${Number(a.xp) || 0} XP</strong></div></div>
+      <div class="lab-progress-actions"><button type="button" class="map-primary" data-action="continue">${next().module ? 'Следующий урок →' : 'К маршруту →'}</button> <button type="button" class="map-back" data-action="account">Облачный аккаунт ↗</button></div>
+      <section class="lab-history"><h2>Последние уроки</h2>${titles.length ? `<ul>${titles.map(item => `<li><button type="button" data-lesson="${item.key}">${safe(item.title)}</button><time datetime="${new Date(state.finishedAt[item.key]).toISOString()}">${safe(dateLabel(new Date(state.finishedAt[item.key])))}</time></li>`).join('')}</ul>` : '<p>Здесь появятся уроки, завершённые после обновления.</p>'}</section>`;
+  };
+  const progressView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНАЯ СВОДКА</p><h1>Мой прогресс</h1>${gradePicker()}<p>Пройдено ${completed()} из ${total()} модулей ${state.grade} класса. Отмечай модуль после изучения теории и решения доступных задач.</p>${progressStats()}<div class="map-summary-grid">${gradeSections().map((s,i) => `<button type="button" data-section="${s.id}"><strong>${safe(s.name)}</strong><span>${doneCount(s)} / ${modules(s).length} · ${status(s,i)}</span><i class="map-wide-meter"><i style="width:${modules(s).length ? Math.round(doneCount(s)/modules(s).length*100) : 0}%"></i></i></button>`).join('')}</div></div>`;
   const favoritesView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНАЯ ПОДБОРКА</p><h1>Избранные задачи</h1><p>Сохрани номер задачи из сборника Замятнина, чтобы быстро вернуться к условию и рисунку.</p><form id="map-favorite-form"><label for="map-favorite-id">Номер задачи</label><div><input id="map-favorite-id" placeholder="Например, 2.45 или Ф.17.1" required><button type="submit" class="map-primary">Добавить</button></div><small id="map-favorite-message" role="status"></small></form><div id="map-favorite-list">${state.favorites.length ? state.favorites.map(id => `<div class="map-favorite"><strong>${safe(id)}</strong><span class="map-favorite-link" data-favorite-link="${safe(id)}">Загружаю условие…</span><button type="button" data-remove-favorite="${safe(id)}" aria-label="Удалить ${safe(id)} из избранного">×</button></div>`).join('') : '<p class="map-empty">Пока нет сохранённых задач.</p>'}</div></div>`;
   const searchView = () => `<div class="map-detail"><p class="map-eyebrow">СБОРНИК ЗАМЯТНИНА · ${state.grade} КЛАСС</p><h1>Поиск задач</h1><p>${state.grade==='8'?'Ищи задачу по номеру или теме. Текст распознан со скана; точные формулы и рисунки сверяй с изображением страницы.':'Ищи по номеру или тексту условия. Ответ раскрывается прямо здесь.'}</p><label class="map-search-label" for="map-search-input">Номер или тема</label><input id="map-search-input" class="map-search-input" type="search" placeholder="Например, 2.45 или скорость"><div id="map-search-results"><p class="map-empty">Загружаю задачи…</p></div></div>`;
   const ratingView = () => `<div class="map-detail"><p class="map-eyebrow">УЧЕБНЫЙ РЕЙТИНГ</p><h1>Рейтинг</h1><p>Здесь виден твой личный результат. Общий рейтинг появится, когда будет подключено сравнение учеников.</p><div class="map-rating"><span>01</span><strong>${safe(app().profile?.name || 'Ученик')}</strong><b>${Number(app().xp) || 0} XP</b></div></div>`;
   const settingsView = () => `<div class="map-detail"><p class="map-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</p><h1>Настройки</h1><p>Имя и класс сохраняются на этом устройстве.</p><form id="map-settings-form" class="map-settings"><label>Имя<input name="name" maxlength="40" value="${safe(app().profile?.name || 'Ученик')}" required></label><label>Класс<select name="grade">${['7','8'].map(g => `<option ${state.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><button type="submit" class="map-primary">Сохранить</button><small id="map-settings-message" role="status"></small></form></div>`;
   const render = () => {
+    renderBrief();
     const a = app();
     root.innerHTML = `<div class="map-shell"><aside class="map-sidebar"><div class="map-brand"><span>Φ</span><b>Физика<br>с Барсковым</b></div><p class="map-sidebar-label">НАВИГАЦИЯ</p><nav aria-label="Меню ученика">${nav()}</nav><div class="map-sidebar-foot"><span class="map-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span><div><strong>${safe(a.profile?.name || 'Ученик')}</strong><small>${state.grade} класс · ${Number(a.xp) || 0} XP</small></div></div></aside><div class="map-main"><div class="map-topbar"><span>ОЛИМПИАДНАЯ ПОДГОТОВКА <b> / ${state.grade} КЛАСС / ${activeLesson?safe(activeLesson.title):activeSection ? safe(activeSection.name) : screen === 'home' ? 'ГЛАВНАЯ' : screen.toUpperCase()}</b></span><div><span>✦ ${completed()} модулей</span><span>⚡ ${Number(a.streak) || 0} дней</span><span class="map-top-avatar">${safe((a.profile?.name || 'У')[0]).toUpperCase()}</span></div></div>${activeLesson?lessonView():activeSection ? sectionView(activeSection) : screen === 'home' ? home() : screen === 'search' ? searchView() : screen === 'progress' ? progressView() : screen === 'favorites' ? favoritesView() : screen === 'rating' ? ratingView() : settingsView()}</div></div>`;
+    root.querySelector('.map-main h1')?.setAttribute('tabindex','-1');
     if (screen === 'favorites') hydrateFavorites();
     if (screen === 'search') hydrateSearch();
     if (activeLesson) hydrateLesson();
@@ -107,7 +137,7 @@
   };
   const loadGrade8 = async () => {
     if (grade8Tasks) return grade8Tasks;
-    const response=await fetch(new URL('grade8/tasks.json?v=grade8-6',document.baseURI));
+    const response=await fetch(new URL('grade8/tasks.json?v=grade8-7',document.baseURI));
     if(!response.ok) throw new Error('Сборник 8 класса недоступен');
     grade8Tasks=await response.json();
     return grade8Tasks;
@@ -117,7 +147,10 @@
     activity[part]=true;
     if(part==='theory' && !sections.flatMap(modules).find(item=>item.key===key)?.hasTasks) activity.task=true;
     state.activity[key]=activity;
-    if(activity.theory && activity.task && !state.done.includes(key)) state.done.push(key);
+    if(activity.theory && activity.task && !state.done.includes(key)) {
+      state.done.push(key);
+      state.finishedAt[key] = Date.now();
+    }
     save();render();
   };
   const grade8TopicPattern = {
@@ -153,6 +186,27 @@
     activeLesson=item;activeTaskId=null;activeSection=null;screen='home';render();
     root.scrollIntoView({behavior:'smooth',block:'start'});
   };
+  const showScreen = name => {
+    screen = name;
+    activeSection = null;
+    activeLesson = null;
+    render();
+    root.scrollIntoView({block:'start'});
+  };
+  const continueRoute = () => {
+    const item = next().module;
+    if (item) openLesson(item);
+    else showScreen(screen === 'progress' ? 'home' : 'progress');
+  };
+  document.getElementById('top')?.addEventListener('click', event => {
+    const link = event.target.closest('a[data-route]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    if (link.dataset.route === 'continue') continueRoute();
+    else showScreen('progress');
+    root.querySelector('.map-main h1')?.focus({preventScroll:true});
+  });
   document.addEventListener('barskov:answer-correct',event=>{if(activeLesson&&event.detail?.id===activeTaskId)finishActivity(activeLesson.key,'task')});
   root.addEventListener('click', event => {
     const target = event.target.closest('button'); if (!target) return;
@@ -164,7 +218,11 @@
     else if (target.dataset.lesson) openLesson(sections.flatMap(modules).find(m => m.key === target.dataset.lesson));
     else if (target.dataset.theoryDone) finishActivity(target.dataset.theoryDone,'theory');
     else if (target.dataset.solved) finishActivity(target.dataset.solved,'task');
-    else if (target.dataset.action === 'continue') openLesson(next().module);
+    else if (target.dataset.action === 'continue') continueRoute();
+    else if (target.dataset.action === 'account') {
+      document.querySelector('.pro-launch')?.click();
+      document.querySelector('.pro-tabs [data-t="account"]')?.click();
+    }
     else if (target.dataset.removeFavorite) { state.favorites = state.favorites.filter(id => id !== target.dataset.removeFavorite); save(); render(); }
   });
   root.addEventListener('submit', async event => {

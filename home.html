@@ -1,20 +1,43 @@
 <div id="top" class="journal">
-  <header class="journal-nav">
-    <a class="wordmark" href="#top"><span aria-hidden="true">Ф</span>Физика с Барсковым</a>
-    <nav aria-label="Основная навигация"><a href="#learning">Уроки</a><a href="#tools">Практика</a></nav>
-  </header>
   <section class="site-cover" aria-labelledby="cover-title">
-    <div class="cover-top"><span class="cover-mark">Φ</span><strong>Физика с Барсковым</strong><span>ОЛИМПИАДНАЯ ПОДГОТОВКА</span></div>
-    <div class="cover-body"><div class="cover-copy"><p class="cover-label">ТВОЯ НОВАЯ ТОЧКА ОТСЧЁТА</p><h1 id="cover-title">Физика начинается<br><em>с вопроса.</em></h1><p>Изучай темы шаг за шагом. Решай настоящие задачи из сборника и отмечай свои открытия на карте обучения.</p><a class="cover-cta" href="#learning-dashboard">Открыть карту обучения <span aria-hidden="true">↗</span></a><div class="cover-proof"><span>07–08 <small>классы</small></span><span>2198 <small>номеров задач</small></span><span>02 <small>маршрута</small></span></div></div><div class="cover-visual"><div class="cover-orbit orbit-one" aria-hidden="true"></div><div class="cover-orbit orbit-two" aria-hidden="true"></div><figure class="cover-person"><img src="assets/barskov-photo.png" alt="Барсков" loading="eager" fetchpriority="high"><figcaption>ФИЗИКА С БАРСКОВЫМ <span>Наука становится понятнее, когда задаёшь вопросы.</span></figcaption></figure><div class="cover-spark spark-one" aria-hidden="true">✦</div><div class="cover-spark spark-two" aria-hidden="true">✧</div><div class="cover-equation" aria-hidden="true">F = ma</div></div></div>
-    <a class="cover-scroll" href="#learning-dashboard">ПРОКРУТИ К МАРШРУТУ ↓</a>
+    <div class="cover-top">
+      <a class="wordmark" href="#top"><span aria-hidden="true">Φ</span> Физика с Барсковым</a>
+      <nav aria-label="Разделы сайта">
+        <a href="#learning-dashboard">Карта</a>
+        <a href="#tools">Лаборатории</a>
+        <a href="#learning-dashboard" data-route="progress">Мой прогресс</a>
+      </nav>
+    </div>
+    <div class="cover-body">
+      <div class="cover-copy">
+        <p class="cover-label"><i></i> НАУЧНАЯ ЛАБОРАТОРИЯ</p>
+        <h1 id="cover-title">Физика<br><em>с Барсковым</em></h1>
+        <p>Разберись, как устроен мир. Проходи уроки, ставь виртуальные опыты и решай задачи из сборника Замятнина.</p>
+        <div class="cover-actions">
+          <a class="cover-cta" href="#learning-dashboard" data-route="continue">Продолжить обучение <span aria-hidden="true">→</span></a>
+          <a class="cover-secondary" href="#tools">К экспериментам ↗</a>
+        </div>
+      </div>
+      <div class="cover-visual">
+        <div class="cover-orbit orbit-one" aria-hidden="true"></div>
+        <div class="cover-orbit orbit-two" aria-hidden="true"></div>
+        <div class="cover-equation" aria-hidden="true">F = ma</div>
+        <div class="cover-wave" aria-hidden="true">∿</div>
+        <figure class="cover-person">
+          <img src="assets/barskov-photo.png" alt="Кирилл Владиславович Барсков" width="378" height="462" fetchpriority="high">
+          <figcaption>Кирилл Барсков <span>Научный наставник</span></figcaption>
+        </figure>
+      </div>
+    </div>
   </section>
+  <section class="lab-brief" id="lab-brief" aria-label="Сводка обучения" hidden></section>
   <div id="learning-dashboard"></div>
   <div class="journal-feature">
     <div class="feature-copy">
       <p class="subject">Школьная физика · 7–9 классы</p>
       <h1>Физика<br><em>в движении.</em></h1>
       <p class="feature-intro">Как длина нити влияет на период маятника? Измени длину и посмотри, сколько времени займёт одно полное колебание.</p>
-      <a class="lesson-link" href="#learning">Перейти к урокам <span aria-hidden="true">↗</span></a>
+      <a class="lesson-link" href="#learning-dashboard">Перейти к урокам <span aria-hidden="true">↗</span></a>
     </div>
     <section class="instrument" aria-labelledby="instrument-title">
       <div class="instrument-title"><h2 id="instrument-title">Математический маятник</h2><button id="swing-toggle" type="button" aria-label="Приостановить маятник">Пауза</button></div>
@@ -34,7 +57,7 @@
     <h2 id="workbench-title">Практикум</h2>
     <div class="tool-grid">
       <article><span class="tool-sign" aria-hidden="true">Ω</span><h3>Электрические цепи</h3><p>Собери схему и измерь ток.</p><div id="academy-entry"></div></article>
-      <article><span class="tool-sign" aria-hidden="true">Σ</span><h3>Тренажёры</h3><p>Решай задачи и готовься к ОГЭ.</p><div id="extras-entry"></div></article>
+      <article><span class="tool-sign" aria-hidden="true">Σ</span><h3>Тренажёры</h3><p>Реши задачу дня и проверь свой результат.</p><button type="button" class="lab-tool-link" data-academy-tab="daily">Открыть задачу дня →</button></article>
       <article><span class="tool-sign" aria-hidden="true">λ</span><h3>Лаборатория</h3><p>Проведи опыт и сравни измерения.</p><div id="pro-entry"></div></article>
     </div>
   </section>

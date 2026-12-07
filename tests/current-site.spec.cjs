@@ -47,3 +47,41 @@ test('сомнительное условие 7 класса показывае�
   await expect(task.locator('details.problem-source img')).toHaveAttribute('src', /problem-pages\/\d+\.webp/);
   await expect(task.locator('.map-hints')).toBeVisible();
 });
+
+test('титульная страница ведёт к уроку, а кабинет показывает сохранённое завершение', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const key = 'barskov-learning-map-v1';
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({
+        grade: '7', done: [], favorites: [], migrated: true, gradeMigrated: true,
+        activity: { 'mechanics:0:0': { task: true } }
+      }));
+    }
+  });
+  await page.goto(origin);
+  await expect(page.locator('#cover-title')).toContainText('с Барсковым');
+  await expect(page.locator('#lab-brief')).toContainText('Пройди один урок');
+  await page.locator('.cover-cta').click();
+  await expect(page.locator('.map-lesson h1')).toBeVisible();
+  const title = await page.locator('.map-lesson h1').textContent();
+  await page.locator('.map-lesson [data-theory-done]').click();
+  await expect(page.locator('.map-lesson-success')).toBeVisible();
+  await expect(page.locator('#lab-brief')).toContainText('Выполнена');
+  await page.reload();
+  await page.locator('.cover-top [data-route="progress"]').click();
+  await expect(page.locator('.lab-history')).toContainText(title);
+  await expect(page.locator('#lab-brief')).toContainText('1 из');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('быстрые входы открывают действующие лаборатории и задачу дня', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin);
+  await page.locator('#pro-entry .pro-launch').click();
+  await expect(page.locator('#pro-lab')).toBeVisible();
+  await page.keyboard.press('Escape');
+  if (await page.locator('.pro-shade').isVisible()) await page.locator('.pro-shade .pro-close').click();
+  await page.locator('[data-academy-tab="daily"]').click();
+  await expect(page.locator('#ba-tabs [data-t="daily"]')).toHaveClass('active');
+});

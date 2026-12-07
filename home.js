@@ -8,10 +8,17 @@
     container.append(button);
   };
   place('#ba-launch', 'academy-entry', 'Открыть практику →');
-  place('#bp-launch', 'extras-entry', 'Открыть тренажёры →');
   place('.pro-launch', 'pro-entry', 'В лабораторию →');
   document.querySelector('#academy-entry #ba-launch')?.addEventListener('click', () => {
     document.querySelector('#ba-tabs button[data-t="lab"]')?.click();
+  });
+
+  document.querySelectorAll('[data-academy-tab]').forEach(button => button.addEventListener('click', () => {
+    document.getElementById('ba-launch')?.click();
+    document.querySelector(`#ba-tabs [data-t="${button.dataset.academyTab}"]`)?.click();
+  }));
+  document.querySelector('#pro-entry .pro-launch')?.addEventListener('click', () => {
+    document.querySelector('.pro-tabs [data-t="labs"]')?.click();
   });
 
   const slider = document.getElementById('string-length');
